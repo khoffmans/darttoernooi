@@ -649,7 +649,7 @@ function renderScherm(){
 
 /* ================= SINGLETOERNOOI ================= */
 // Vul hier je Firebase Realtime Database-adres in (zonder / op het eind). Hetzelfde adres staat in inschrijven.html.
-const DB_URL='';
+const DB_URL='https://darttoernooi-default-rtdb.europe-west1.firebasedatabase.app';
 function freshSg(){return{players:[],hidden:[],queue:[],drawn:0,size:0,slots:[],matches:[],boards:6,go:false,form:'',db:'',nid:1,late:0}}
 const G=()=>S.sg;
 const sgLocked=()=>G().queue.length>0;
