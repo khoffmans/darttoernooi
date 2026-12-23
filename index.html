@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darttoernooi</title>
+<meta name="claude:search" content="Toernooileiding voor een darttoernooi: teamnamen inladen uit Excel, live loting in poules met een draaiende trommel, wedstrijdschema verdeeld over de dartborden, uitslagen invullen met één tik, automatische poulestanden en daarna een knock-out met winnaars- en verliezersronde. Daarna een singletoernooi met inschrijving via QR-code en een bracket van 32 of 64. Donker scherm in dartbordkleuren, geschikt voor een beamer. Ook bekend als toernooischema, speelschema of bracket-generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c110e;--card:#151c18;--line:#28342d;--ink:#f2efe8;--dim:#9aa79f;--green:#1f8a52;--green2:#13492e;--red:#e23b3b;--gold:#f0c53a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#24302a;font-weight:600}
+button:hover{background:#2e3d35}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.pri{background:var(--red);color:#fff}.pri:hover{background:#c92e2e}.go{background:var(--green)}.go:hover{background:#18764a}
+input,select,textarea{background:#0f1512;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;min-height:44px}
+.dim{color:var(--dim)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{max-width:1400px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{width:34px;height:34px;flex:none}
+#tname{font-size:28px;font-weight:800;flex:1 1 200px}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1400px;margin:auto;padding:0 12px 8px}
+nav a{flex:none;color:var(--dim);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--green2);color:var(--ink)}
+main{max-width:1400px;margin:auto;padding:20px 16px 80px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.pools{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+h2{font-size:clamp(30px,4vw,44px);margin-bottom:6px}
+h3{font-size:24px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#1a1405;font-weight:700;padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw}
+#toast.on{opacity:1}
+body.beamer .ctl{display:none!important}
+body.beamer{font-size:19px}
+</style>
+<header>
+  <div class="hd">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><circle cx="20" cy="20" r="15" fill="#e23b3b"/><circle cx="20" cy="20" r="12" fill="#f2efe8"/><circle cx="20" cy="20" r="8" fill="#1f8a52"/><circle cx="20" cy="20" r="5" fill="#f2efe8"/><circle cx="20" cy="20" r="2.4" fill="#e23b3b"/></svg>
+    <h1 id="tname" class="cond">Darttoernooi</h1>
+    <button id="bBeamer" data-a="beamer">Beamer</button>
+  </div>
+  <nav id="nav">
+    <a href="#opzet">1 Opzet</a><a href="#loting">2 Loting</a><a href="#schema">3 Borden &amp; schema</a><a href="#poules">4 Poules</a><a href="#knockout">5 Knock-out</a><a href="#single">6 Single</a><a href="#scherm">Scherm</a>
+  </nav>
+</header>
+<main>
+
+<style>
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.step{flex:1 1 150px;background:var(--green2);border-radius:10px;padding:12px}
+.step b{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}
+.step.r{background:#4a1a1a}
+.arrow{align-self:center;color:var(--dim);font-size:22px}
+.tl{display:grid;gap:6px;max-height:520px;overflow:auto;padding-right:4px}
+.ti{display:grid;grid-template-columns:30px minmax(0,1fr) 44px 44px;gap:6px;align-items:center}
+.ti input{width:100%}
+.ti .n{color:var(--dim);text-align:right;font-size:14px}
+.star{padding:0;color:var(--dim);font-size:20px}.star.on{color:var(--gold);background:#3a3010}
+.set{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;color:var(--ink)!important;font-size:16px!important}
+.chk input{width:22px;height:22px;min-height:0}
+textarea{width:100%;min-height:110px}
+.note{font-size:14px;color:var(--dim)}
+</style>
+<section id="opzet">
+  <h2>Opzet</h2>
+  <p class="dim">Laad de teams in, check het systeem en de instellingen. Daarna door naar de loting.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Teams <span id="tcount" class="dim"></span></h3>
+      <div class="row ctl" style="margin-bottom:10px">
+        <label class="pri" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer">Excel inladen<input id="file" type="file" accept=".xlsx,.xls,.csv,.ods" hidden></label>
+        <button data-a="sample">Voorbeeld met 30 teams</button>
+        <button data-a="clearteams" data-c>Lijst leegmaken</button>
+      </div>
+      <p class="note">Excel: de kolom met kop “team” (of “naam”) wordt gebruikt, anders de eerste kolom. Lege regels en dubbele namen gaan eruit. ★ = reekshoofd: die worden als eerste geloot, zodat ze in verschillende poules komen.</p>
+      <div id="tlist" class="tl"></div>
+      <details class="ctl" style="margin-top:12px"><summary>Namen plakken of los toevoegen</summary>
+        <textarea id="paste" placeholder="Eén team per regel"></textarea>
+        <button data-a="addpaste" style="margin-top:6px">Toevoegen aan lijst</button>
+      </details>
+      <p id="lockmsg" class="note"></p>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3>Het systeem</h3>
+        <div id="sys"></div>
+      </div>
+      <div class="card ctl">
+        <h3>Instellingen</h3>
+        <div class="set">
+          <label>Naam toernooi<input id="sName"></label>
+          <label>Aantal borden<input id="sBoards" type="number" min="1" max="24"></label>
+          <label>Minuten per partij (schatting)<input id="sMin" type="number" min="3" max="60"></label>
+          <label>Aantal poules<select id="sPools"></select></label>
+          <label>Knock-out (winnaarsronde)<select id="sKo"><option value="0">Automatisch</option><option value="4">4 teams</option><option value="8">8 teams</option><option value="16">16 teams</option><option value="32">32 teams</option></select></label>
+          <label>Legs per partij in poules<select id="sLP"></select></label>
+          <label>Winnaarsronde: knock-out<select id="sLK"></select></label>
+          <label>Winnaarsronde: finale<select id="sLF"></select></label>
+          <label>Verliezersronde: knock-out<select id="sLV"></select></label>
+          <label>Verliezersronde: finale<select id="sLVF"></select></label>
+          <label class="chk"><input id="sPlate" type="checkbox">Verliezersronde voor wie de knock-out mist</label>
+          <label class="chk"><input id="sAuto" type="checkbox">Borden automatisch vullen</label>
+        </div>
+      </div>
+      <div class="card ctl">
+        <h3>Opslaan</h3>
+        <p class="note">Alles wordt bewaard in deze browser, ook na verversen. Open je dit toernooi in een tweede venster (bijv. op de beamer, tab “Scherm”), dan loopt dat live mee. Maak tussendoor een backup voor de zekerheid.</p>
+        <div class="row"><button data-a="copy">Kopieer backup</button><button data-a="showrestore">Backup terugzetten</button><button data-a="reset" data-c>Nieuw toernooi</button></div>
+        <div id="restore" hidden style="margin-top:10px"><textarea id="rtxt" placeholder="Plak hier de backup"></textarea><button data-a="restore" class="go" style="margin-top:6px">Terugzetten</button></div>
+        <textarea id="ctxt" hidden readonly style="margin-top:10px"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.draw{display:grid;gap:16px;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+@media(max-width:900px){.draw{grid-template-columns:1fr}}
+.drumbox{background:radial-gradient(circle at 50% 40%,#1d6b43,#0d2a1b 70%);border-radius:16px;padding:22px;text-align:center;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:14px;border:1px solid var(--line)}
+#drum{font:800 clamp(34px,5.5vw,68px)/1.05 "Barlow Condensed",sans-serif;min-height:2.2em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+#drum.hit{color:var(--gold);transform:scale(1.06);transition:transform .25s}
+#drumPool{font:700 26px "Barlow Condensed",sans-serif;color:var(--gold);min-height:1.2em}
+.pot{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{background:#1e2823;border-radius:99px;padding:4px 12px;font-size:14px}
+.chip.s{border:1px solid var(--gold)}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.pc h4{font:800 26px "Barlow Condensed",sans-serif;margin:0 0 6px;display:flex;justify-content:space-between}
+.pc h4 span{font-size:15px;color:var(--dim);font-weight:600}
+.pc ol{margin:0;padding-left:22px}
+.pc li{padding:3px 0;border-bottom:1px solid #1f2a24}
+.pc li.new{color:var(--gold);font-weight:700;animation:pop .6s}
+.pc li.empty{color:#4c5a52;border-bottom-style:dashed}
+@keyframes pop{0%{transform:translateX(-12px);opacity:0}100%{transform:none;opacity:1}}
+.big{font-size:20px;min-height:56px;padding:0 26px}
+</style>
+<section id="loting">
+  <h2>Loting</h2>
+  <div class="draw">
+    <div>
+      <div class="drumbox">
+        <div id="drumPool"></div>
+        <div id="drum">Klaar?</div>
+        <div class="row ctl" style="justify-content:center" id="drawBtns"></div>
+      </div>
+      <div class="pot" id="pot"></div>
+    </div>
+    <div class="pools" id="drawPools"></div>
+  </div>
+</section>
+
+<style>
+.boards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.bd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-top:5px solid var(--green)}
+.bd.free{border-top-color:#3a4740}
+.bd .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bd .bh b{font:800 26px "Barlow Condensed",sans-serif}
+.lbl{font-size:13px;color:var(--dim)}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #1f2a24}
+.mr .a{text-align:right}.mr .tm{overflow-wrap:anywhere}.mr .w{font-weight:700;color:var(--gold)}
+.mr.big .tm{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.mid{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.rb{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.rb button{min-height:44px;padding:0 10px;background:#22302a;font-variant-numeric:tabular-nums}
+.rb button:hover{background:var(--green)}
+.sc{font:800 22px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.lk{background:none;color:var(--dim);text-decoration:underline;padding:0 6px;min-height:36px;font-weight:500;font-size:14px}
+.vs{display:none;color:var(--dim)}body.beamer .vs{display:inline}
+.ml{display:grid;gap:0}
+.ml .it{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid #1f2a24}
+.ml .it .mr{border:0}
+@media(max-width:640px){.ml .it{grid-template-columns:1fr;gap:0;padding:6px 0}}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button.on{background:var(--green2)}
+.queue li{padding:4px 0}
+</style>
+<section id="schema">
+  <h2>Borden &amp; schema</h2>
+  <p class="dim ctl">Tik de uitslag aan zodra een partij klaar is (aantal legs, links = eerste team). Het bord krijgt dan meteen de volgende partij.</p>
+  <div class="boards" id="boards"></div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><h3>Straks aan de beurt</h3><ol id="queue" class="queue"></ol></div>
+    <div class="card"><h3>Voortgang</h3><div id="prog"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Alle partijen</h3>
+    <div class="tabs ctl" id="ftabs"><button data-a="filter" data-f="open">Open</button><button data-a="filter" data-f="done">Gespeeld</button><button data-a="filter" data-f="all">Alles</button></div>
+    <div class="ml" id="mlist"></div>
+  </div>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;text-align:center;border-bottom:1px solid #1f2a24}
+th{font-size:13px;color:var(--dim);font-weight:600}
+td.t,th.t{text-align:left}
+tr.q td:first-child{box-shadow:inset 4px 0 var(--green)}
+tr.cut td{border-bottom:2px dashed var(--red)}
+td.p{font-weight:700}
+details summary{cursor:pointer;color:var(--dim);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.legend{font-size:14px;color:var(--dim);margin:6px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;background:var(--green);border-radius:2px;vertical-align:-1px}
+</style>
+<section id="poules">
+  <h2>Poules</h2>
+  <p class="legend"><i></i> = gaat (voorlopig) door naar de winnaarsronde. Winst = 2 punten. Bij gelijke stand telt legsaldo, dan meeste legs gewonnen, dan de onderlinge partij.</p>
+  <div class="pools" id="poolCards"></div>
+</section>
+
+<style>
+.brk{display:flex;gap:18px;overflow-x:auto;padding-bottom:10px}
+.col{flex:0 0 230px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.col h4{font:700 18px "Barlow Condensed",sans-serif;color:var(--dim);margin:0;text-align:center}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;position:relative}
+.bc.live{border-color:var(--green);box-shadow:0 0 0 2px var(--green2)}
+.bt{display:flex;justify-content:space-between;gap:8px;padding:3px 2px}
+.bt span{overflow-wrap:anywhere}.bt.w{color:var(--gold);font-weight:700}
+.bt b{font-variant-numeric:tabular-nums}
+.bc .rb button{min-height:40px;padding:0 8px;font-size:14px}
+.bc .bdl{font-size:12px;color:var(--green);font-weight:700}
+.champ{background:linear-gradient(90deg,#3a2c07,#151c18);border:1px solid var(--gold);border-radius:14px;padding:16px 20px;margin:10px 0 18px}
+.champ b{font:800 clamp(30px,5vw,54px)/1 "Barlow Condensed",sans-serif;color:var(--gold);display:block}
+</style>
+<section id="knockout">
+  <h2>Knock-out</h2>
+  <div id="koBody"></div>
+</section>
+
+<style>
+#scherm .sg{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){#scherm .sg{grid-template-columns:1fr}}
+#scherm .sb{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+#scherm .pools{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#scherm table{font-size:15px}
+#scherm .vs{display:inline}
+</style>
+<style>
+#sgDrum{font:800 clamp(34px,5.5vw,68px)/1.05 "Barlow Condensed",sans-serif;min-height:2.2em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+#sgDrum.hit{color:var(--gold);transform:scale(1.06);transition:transform .25s}
+#sgSub{font:700 24px "Barlow Condensed",sans-serif;color:var(--gold);min-height:1.2em}
+.qrbox{background:#fff;border-radius:12px;padding:10px;width:min(100%,300px);aspect-ratio:1;margin:6px 0}
+.qrbox svg{display:block;width:100%;height:100%}
+.qrrow{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.qrrow .cnt{font:800 64px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+.url{font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.nick{color:var(--gold);font-weight:600}
+[hidden]{display:none!important}
+.bd .mr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bd .mr .mid{grid-column:1/-1;order:3}.bd .mr .a{text-align:left}.bd .mr .b{text-align:right}
+.mr.big .nick{display:block;font:600 16px/1.3 Barlow,sans-serif}
+.addrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) 90px auto;gap:6px;margin-top:10px}
+@media(max-width:640px){.addrow{grid-template-columns:1fr 1fr}}
+.slots{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));align-content:start}
+.sp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.sp div{padding:2px 0;border-top:1px solid #1f2a24;min-height:1.6em}
+.sp .new{color:var(--gold);font-weight:700;animation:pop .6s}
+#qrBig{position:fixed;inset:0;z-index:30;background:#0c110e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;cursor:pointer}
+#qrBig.on{display:flex}
+#qrBig .qrbox{width:min(70vh,86vw)}
+#qrBig h2{font-size:clamp(34px,6vw,72px)}
+</style>
+<section id="single">
+  <h2>Singletoernooi</h2>
+  <p id="sgIntro" class="dim"></p>
+  <div id="sgReg" class="grid g2">
+    <div class="card">
+      <h3>Inschrijven</h3>
+      <div class="qrrow"><div class="qrbox" id="sgQr"></div><div><div class="cnt" id="sgCount">0</div><div class="dim">spelers ingeschreven</div></div></div>
+      <p class="url" id="sgUrl"></p>
+      <div class="row ctl"><button class="pri" data-a="s-qrbig">QR groot op het scherm</button><button data-a="s-pull">Nu ophalen</button></div>
+      <p class="note" id="sgStatus"></p>
+      <details class="ctl"><summary>Instellingen single</summary>
+        <div class="set">
+          <label>Adres inschrijfformulier<input id="sgForm" placeholder="https://…/inschrijven.html"></label>
+          <label>Firebase database-adres<input id="sgDb" placeholder="https://…firebasedatabase.app"></label>
+          <label>Aantal borden<input id="sgBoards" type="number" min="1" max="24"></label>
+        </div>
+        <p class="note">Leeg laten = automatisch: het formulier staat naast deze pagina op je site, en het database-adres komt uit de code.</p>
+      </details>
+    </div>
+    <div class="card">
+      <h3>Spelers <span class="dim" id="sgN2"></span></h3>
+      <div class="scroll" style="max-height:460px;overflow:auto"><table><thead><tr><th>#</th><th class="t">Naam</th><th class="t">Bijnaam</th><th>Finish</th><th class="ctl"></th></tr></thead><tbody id="sgList"></tbody></table></div>
+      <div class="addrow ctl"><input id="sgN" placeholder="Naam" aria-label="Naam"><input id="sgK" placeholder="Bijnaam" aria-label="Bijnaam"><input id="sgF" type="number" min="2" max="170" placeholder="Finish" aria-label="Hoogste finish"><button class="go" data-a="s-add">Toevoegen</button></div>
+      <details class="ctl"><summary>Lijst plakken (naam; bijnaam; finish per regel)</summary><textarea id="sgPaste"></textarea><button data-a="s-paste" style="margin-top:6px">Toevoegen</button></details>
+      <p id="sgInfo"></p>
+      <div class="row ctl" id="sgStartRow"></div>
+    </div>
+  </div>
+  <div id="sgDrawBox" hidden>
+    <div class="draw">
+      <div>
+        <div class="drumbox"><div id="sgSub"></div><div id="sgDrum">Klaar?</div><div class="row ctl" style="justify-content:center" id="sgDrawBtns"></div></div>
+        <div class="pot" id="sgPot"></div>
+      </div>
+      <div class="slots" id="sgSlots"></div>
+    </div>
+  </div>
+  <div id="sgPlay" hidden></div>
+</section>
+
+<section id="scherm">
+  <h2 id="sTitle"></h2>
+  <div id="sBody"></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<div id="qrBig" data-a="s-qrclose" role="dialog" aria-label="QR-code inschrijven"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const KEY='darttoernooi-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=i=>String.fromCharCode(65+i);
+const np2=n=>{let s=1;while(s<n)s*=2;return s};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const SAMPLE=["Triple Twintig","De Dubbel Zestien","Bull's Eye","Flight Club","De Lèste Pijl","Checkout Kings","Pijl & Boog","180 Graden","Treble Trouble","De Bösjvrienden","Shanghai Express","Madhouse","Oche Oche","De Pijlpunten","Café De Kroon","Darts & Dorst","Op de Draad","De Bouncers","Nine Darters","De Bierpijlen","Robin Hood","Double Out","De Sjötters","Kansloos","Wit-Groen","De Triple Kroon","Pijltjes Pakken","De Schrijvers","Bed & Bull","Eén Ton"];
+const fresh=()=>({v:1,name:'Darttoernooi',teams:[],set:{boards:4,pools:0,ko:0,legsPool:3,legsKO:5,legsFinal:7,legsPlate:3,legsPlateFinal:5,legsV2:true,min:12,plate:true,auto:true},pools:[],queue:[],drawn:0,matches:[],koMade:false,nid:1,sg:freshSg()});
+let S, filt='open', lastDrawn=null, anim=false;
+
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)}
+const team=id=>S.teams.find(t=>t.id===id);
+const nm=id=>team(id)?.name??'?';
+const started=()=>S.queue.length>0;
+const drawDone=()=>started()&&S.drawn>=S.queue.length;
+
+/* ---------- plan ---------- */
+function plan(){
+  const N=started()?S.queue.length:S.teams.length;
+  if(N<4)return null;
+  let P;
+  if(started())P=S.pools.length;
+  else{P=+S.set.pools||Math.max(2,Math.ceil(N/5));P=Math.max(1,Math.min(P,Math.floor(N/2)))}
+  const base=Math.floor(N/P),ex=N%P;
+  const sizes=Array.from({length:P},(_,i)=>base+(i<ex?1:0));
+  let K=+S.set.ko||(N>=20?16:N>=10?8:4);while(K>N)K/=2;
+  const M=N-K,plate=!!S.set.plate&&M>=2;
+  const pm=sizes.reduce((a,s)=>a+s*(s-1)/2,0);
+  const B=Math.max(1,+S.set.boards||1),mins=+S.set.min||12;
+  const mx=Math.max(...sizes),rr=mx%2?mx:mx-1;
+  const load=Array(B).fill(0);sizes.forEach((s,i)=>load[i%B]+=s*(s-1)/2);
+  let slots=Math.max(...load,rr);
+  const lS=plate?np2(M):0,R=Math.max(Math.log2(K),lS?Math.log2(lS):0);
+  for(let r=0;r<R;r++){let c=(K>>(r+1))+(lS>>(r+1))-(r===0&&lS?lS-M:0);if(c>0)slots+=Math.ceil(c/B)}
+  return{N,P,sizes,K,M,plate,pm,ko:K-1,pl:plate?M-1:0,min:slots*mins};
+}
+function sizesText(s){const c={};s.forEach(x=>c[x]=(c[x]||0)+1);return Object.keys(c).sort((a,b)=>b-a).map((k,i)=>`${c[k]} ${c[k]>1?'poules':'poule'} van ${k}`).join(' en ')}
+function qualText(p){const full=Math.floor(p.K/p.P),ex=p.K-full*p.P;
+  if(full===0)return `De ${p.K} beste poulewinnaars`;
+  return `Nummers ${full>1?'1 t/m '+full:'1'} van elke poule${ex?` + de ${ex} beste nummers ${full+1}`:''}`}
+const hm=m=>`${Math.floor(m/60)}u${String(m%60).padStart(2,'0')}`;
+
+/* ---------- teams ---------- */
+function setTeams(names,src){
+  const seen=new Set(),out=[];let dup=0;
+  for(let n of names){n=String(n).replace(/\s+/g,' ').trim();if(!n)continue;const k=n.toLowerCase();if(seen.has(k)){dup++;continue}seen.add(k);out.push(n)}
+  S.teams=out.map(n=>({id:'t'+S.nid++,name:n,seed:false}));
+  save();render();toast(`${out.length} teams ingeladen${src?' uit '+src:''}${dup?` (${dup} dubbele weggelaten)`:''}`);
+}
+async function readFile(f){
+  if(!window.XLSX){toast('De Excel-lezer kon niet laden (geen internet?). Plak de namen onder de lijst.');return}
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,blankrows:false,defval:''});
+    let col=0,start=0,found=false;
+    for(const re of [/team/i,/naam|name/i]){for(let r=0;r<Math.min(rows.length,6)&&!found;r++){const c=rows[r].findIndex(v=>re.test(String(v)));if(c>=0){col=c;start=r+1;found=true}}if(found)break}
+    setTeams(rows.slice(start).map(r=>r[col]),f.name);
+  }catch(e){toast('Dit bestand kon ik niet lezen. Probeer .xlsx of plak de namen.')}
+}
+
+/* ---------- draw ---------- */
+function startDraw(){
+  const p=plan();if(!p){toast('Minimaal 4 teams nodig');return}
+  const seeds=S.teams.filter(t=>t.seed).map(t=>t.id),rest=S.teams.filter(t=>!t.seed).map(t=>t.id);
+  S.queue=[...shuffle(seeds),...shuffle(rest)];S.drawn=0;
+  S.pools=p.sizes.map((s,i)=>({n:L(i),size:s,t:[]}));
+  S.matches=[];S.koMade=false;save();render();
+}
+function placeNext(){const id=S.queue[S.drawn];S.pools[S.drawn%S.pools.length].t.push(id);S.drawn++;lastDrawn=id;
+  if(drawDone()){genPool();autoAssign()}}
+function spin(id,poolName,cb){
+  const el=$('#drum'),pp=$('#drumPool');
+  if(!el||!$('#loting').classList.contains('on')){cb();return}
+  anim=true;renderDrawBtns();
+  const names=S.queue.slice(S.drawn).map(nm);let t=0,d=45;pp.textContent='';el.classList.remove('hit');
+  const step=()=>{el.textContent=names[rnd(names.length)];t+=d;d*=1.13;
+    if(t<2300)setTimeout(step,d);
+    else{el.textContent=nm(id);el.classList.add('hit');pp.textContent='→ Poule '+poolName;anim=false;cb()}};
+  step();
+}
+function drawNext(){if(anim||drawDone())return;const id=S.queue[S.drawn];spin(id,L(S.drawn%S.pools.length),()=>{placeNext();save();render()})}
+
+/* ---------- matches ---------- */
+function genPool(){
+  const list=[];
+  S.pools.forEach((p,pi)=>{let arr=p.t.slice();if(arr.length%2)arr.push(null);const n=arr.length;
+    for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)list.push({id:`P${p.n}${r+1}-${i}`,st:'P',pool:pi,r,i,a,b,best:+S.set.legsPool,la:null,lb:null,done:false,board:null})}
+      arr=[arr[0],arr[n-1],...arr.slice(1,n-1)]}});
+  list.sort((x,y)=>x.r-y.r||x.pool-y.pool||x.i-y.i);list.forEach((m,k)=>m.ord=k);
+  S.matches=list;
+}
+const get=id=>S.matches.find(m=>m.id===id);
+const winner=m=>m.bye?(m.a||m.b):(m.done?(m.la>m.lb?m.a:m.b):null);
+const nextOf=m=>m.st==='P'||m.r>=m.R-1?null:get(`${m.st}${m.r+1}-${m.i>>1}`);
+const slotOf=m=>m.i%2?'b':'a';
+function advance(m){const n=nextOf(m);if(n)n[slotOf(m)]=winner(m)}
+const bestFor=(st,f)=>+(st==='K'?(f?S.set.legsFinal:S.set.legsKO):(f?S.set.legsPlateFinal:S.set.legsPlate));
+function opts(m){const W=Math.ceil(m.best/2),o=[];for(let l=0;l<W;l++)o.push([W,l]);for(let l=W-1;l>=0;l--)o.push([l,W]);return o}
+
+function setResult(id,la,lb){
+  const m=get(id);if(!m)return;
+  if(m.st==='P'&&S.koMade){toast('De knock-out is al gemaakt. Poule-uitslagen liggen vast.');return}
+  const n=nextOf(m),w=la>lb?m.a:m.b;
+  if(n&&(n.done||n.board)&&n[slotOf(m)]!==w){toast('De volgende ronde loopt al met de andere winnaar. Wis eerst die uitslag.');return}
+  m.la=la;m.lb=lb;m.done=true;const b=m.board;m.board=null;
+  if(m.st!=='P')advance(m);
+  autoAssign(b);save();render();
+}
+function clearResult(id){
+  const m=get(id);if(!m)return;
+  if(m.st==='P'&&S.koMade){toast('De knock-out is al gemaakt. Poule-uitslagen liggen vast.');return}
+  const n=nextOf(m);
+  if(n&&(n.done||n.board)){toast('De winnaar speelt al verder. Wis eerst de uitslag in de volgende ronde.');return}
+  m.done=false;m.la=m.lb=null;if(n)n[slotOf(m)]=null;save();render();
+}
+function busy(){const s=new Set();S.matches.forEach(m=>{if(m.board){s.add(m.a);s.add(m.b);if(m.ref)s.add(m.ref)}});return s}
+function pickRef(m,skip=[]){
+  const b=busy(),cnt={},nx={};
+  S.matches.forEach(x=>{if(x.ref&&x!==m)cnt[x.ref]=(cnt[x.ref]||0)+1;if(!x.done&&!x.bye&&x!==m)[x.a,x.b].forEach(t=>{if(t&&!(nx[t]<=x.ord))nx[t]=x.ord})});
+  const ok=id=>id&&id!==m.a&&id!==m.b&&!b.has(id)&&!skip.includes(id);
+  let c;
+  if(m.st==='P')c=S.pools[m.pool].t;
+  else if(m.r===0)c=S.matches.filter(x=>x.st!=='P'&&x.r===0&&(x.bye||(!x.done&&!x.board))).flatMap(x=>[x.a,x.b]);
+  else c=S.matches.filter(x=>x.st!=='P'&&x.done&&!x.bye).map(x=>x.la>x.lb?x.b:x.a);
+  c=[...new Set(c)].filter(ok);
+  if(!c.length&&m.st!=='P')c=S.queue.filter(ok);
+  c.sort((x,y)=>(cnt[x]||0)-(cnt[y]||0)||(nx[y]??1e9)-(nx[x]??1e9));
+  return c[0]||null;
+}
+function put(m,k){m.board=k;m.skip=[];m.ref=pickRef(m)}
+const refLine=(m,btn)=>`<div class="lbl" style="margin-top:6px">Schrijver: <b style="color:var(--ink)">${m.ref?esc(nm(m.ref)):'geen team vrij'}</b>${btn?` <button class="ctl lk" data-a="ref" data-id="${m.id}">ander team</button>`:''}</div>`;
+const home=m=>m.st==='P'?m.pool%Math.max(1,+S.set.boards||1)+1:0;
+function eligible(k){const b=busy();let e=S.matches.filter(m=>!m.done&&!m.board&&m.a&&m.b&&!b.has(m.a)&&!b.has(m.b)).sort((x,y)=>x.ord-y.ord);
+  if(k)e=e.filter(m=>lane(m,k));
+  return e}
+function lane(m,k){if(m.st==='P')return home(m)===k;
+  const half=Math.ceil((+S.set.boards||1)/2),other=m.st==='K'?'L':'K';
+  if(!S.matches.some(x=>x.st==='L')||!S.matches.some(x=>x.st===other&&!x.done))return true;
+  return m.st==='K'?k<=half:k>half}
+function boardFor(m){const h=home(m);if(h)return S.matches.some(x=>x.board===h)?0:h;
+  for(let k=1;k<=+S.set.boards;k++)if(lane(m,k)&&!S.matches.some(x=>x.board===k))return k;return 0}
+function autoAssign(prefer){
+  const B=+S.set.boards;S.matches.forEach(m=>{if(m.board>B){m.board=null;m.ref=null}});
+  if(!S.set.auto)return;
+  const order=[...Array(B)].map((_,i)=>i+1);if(prefer)order.sort((x,y)=>(x===prefer?-1:0)-(y===prefer?-1:0));
+  for(const k of order){if(S.matches.some(m=>m.board===k))continue;const e=eligible(k);if(!e.length)continue;put(e[0],k)}
+}
+function freeBoard(){for(let k=1;k<=+S.set.boards;k++)if(!S.matches.some(m=>m.board===k))return k;return 0}
+
+/* ---------- standings & ko ---------- */
+function standings(pi){
+  const p=S.pools[pi],rows=p.t.map(id=>({id,pool:pi,g:0,w:0,l:0,lf:0,la:0,pts:0})),by=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const ms=S.matches.filter(m=>m.st==='P'&&m.pool===pi&&m.done);
+  for(const m of ms){const A=by[m.a],B=by[m.b];if(!A||!B)continue;A.g++;B.g++;A.lf+=m.la;A.la+=m.lb;B.lf+=m.lb;B.la+=m.la;if(m.la>m.lb){A.w++;B.l++;A.pts+=2}else{B.w++;A.l++;B.pts+=2}}
+  const h2h=(x,y)=>{const m=ms.find(m=>(m.a===x.id&&m.b===y.id)||(m.a===y.id&&m.b===x.id));if(!m)return 0;return ((m.a===x.id)===(m.la>m.lb))?-1:1};
+  rows.sort((x,y)=>y.pts-x.pts||(y.lf-y.la)-(x.lf-x.la)||y.lf-x.lf||h2h(x,y));
+  rows.forEach((r,i)=>r.pos=i+1);return rows;
+}
+function ranking(){
+  const all=[];S.pools.forEach((p,pi)=>standings(pi).forEach(r=>all.push(r)));
+  const q=r=>r.g||1;
+  all.sort((a,b)=>a.pos-b.pos||b.pts/q(b)-a.pts/q(a)||(b.lf-b.la)/q(b)-(a.lf-a.la)/q(a)||b.lf/q(b)-a.lf/q(a));
+  return all;
+}
+function seedOrder(n){let o=[1];while(o.length<n){const s=o.length*2+1;o=o.flatMap(x=>[x,s-x])}return o}
+function bracket(list,st){
+  const size=np2(list.length),slots=seedOrder(size).map(s=>list[s-1]||null),pairs=[];
+  for(let i=0;i<size;i+=2)pairs.push([slots[i],slots[i+1]]);
+  for(let i=0;i<pairs.length;i++){const[a,b]=pairs[i];if(!(a&&b&&a.pool===b.pool))continue;
+    const js=pairs.map((_,j)=>j).filter(j=>j!==i).sort((x,y)=>Math.abs(x-i)-Math.abs(y-i));
+    for(const j of js){const[c,d]=pairs[j];if(!c||!d)continue;if(d.pool!==a.pool&&b.pool!==c.pool){pairs[i][1]=d;pairs[j][1]=b;break}}}
+  const R=Math.log2(size),ms=[];
+  for(let r=0;r<R;r++){const cnt=size>>(r+1);for(let i=0;i<cnt;i++)ms.push({id:`${st}${r}-${i}`,st,r,i,R,a:null,b:null,best:bestFor(st,r===R-1),la:null,lb:null,done:false,board:null,ord:10000+r*200+(st==='L'?100:0)+i})}
+  pairs.forEach(([a,b],i)=>{ms[i].a=a?a.id:null;ms[i].b=b?b.id:null});
+  S.matches.push(...ms);
+  pairs.forEach((_,i)=>{const m=ms[i];if(!m.a||!m.b){m.done=true;m.bye=true;advance(m)}});
+}
+function buildKO(){
+  const p=plan(),rk=ranking();
+  S.matches=S.matches.filter(m=>m.st==='P');S.matches.forEach(m=>{if(!m.done){m.board=null;m.ref=null}});
+  bracket(rk.slice(0,p.K),'K');
+  if(S.set.plate&&rk.length-p.K>=2)bracket(rk.slice(p.K),'L');
+  S.koMade=true;autoAssign();save();render();location.hash='#knockout';
+}
+const RN={2:'Finale',4:'Halve finale',8:'Kwartfinale',16:'Achtste finale',32:'Zestiende finale',64:'1/32 finale'};
+const rname=m=>RN[2<<(m.R-1-m.r)]||`Ronde ${m.r+1}`;
+const label=m=>m.st==='P'?`Poule ${S.pools[m.pool].n} · ronde ${m.r+1}`:m.st==='K'?rname(m):`Verliezersronde · ${rname(m).toLowerCase()}`;
+
+/* ---------- render bits ---------- */
+const tn=(id,m)=>id?esc(nm(id)):`<i class="dim">${m&&m.bye?'vrij':'nog onbekend'}</i>`;
+function mrow(m,big){
+  const wA=m.done&&!m.bye&&m.la>m.lb,wB=m.done&&!m.bye&&m.lb>m.la;let mid;
+  if(m.bye)mid='<span class="dim">vrijloting</span>';
+  else if(m.done)mid=`<span class="sc">${m.la}–${m.lb}</span><button class="ctl lk" data-a="clr" data-id="${m.id}">wijzig</button>`;
+  else if(m.a&&m.b)mid=`<span class="vs">tegen</span><span class="rb ctl">${opts(m).map(([x,y])=>`<button data-a="res" data-id="${m.id}" data-la="${x}" data-lb="${y}" aria-label="${x} tegen ${y}">${x}–${y}</button>`).join('')}</span>`;
+  else mid='<span class="dim">–</span>';
+  return `<div class="mr${big?' big':''}"><span class="tm a${wA?' w':''}">${tn(m.a,m)}</span><span class="mid">${mid}</span><span class="tm b${wB?' w':''}">${tn(m.b,m)}</span></div>`;
+}
+function poolTable(pi,qual,cut){
+  const rows=standings(pi);
+  return `<table><thead><tr><th>#</th><th class="t">Team</th><th>G</th><th>W</th><th>V</th><th>Legs</th><th>+/−</th><th>Ptn</th></tr></thead><tbody>${rows.map(r=>`<tr class="${qual.has(r.id)?'q':''}"><td>${r.pos}</td><td class="t">${esc(nm(r.id))}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.lf}-${r.la}</td><td>${r.lf-r.la>0?'+':''}${r.lf-r.la}</td><td class="p">${r.pts}</td></tr>`).join('')}</tbody></table>`;
+}
+function qualSet(){const p=plan();if(!p||!drawDone())return new Set();return new Set(ranking().slice(0,p.K).map(r=>r.id))}
+
+function renderNav(){const h=(location.hash||'').slice(1)||'opzet';
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===h));
+  if(!document.querySelector('main>section.on'))$('#opzet').classList.add('on');}
+
+function renderOpzet(skipList){
+  $('#tname').textContent=S.name;
+  const lock=started();
+  $('#tcount').textContent=`(${S.teams.length})`;
+  if(!skipList)$('#tlist').innerHTML=S.teams.length?S.teams.map((t,i)=>`<div class="ti"><span class="n">${i+1}</span><input data-tid="${t.id}" value="${esc(t.name)}" aria-label="Teamnaam ${i+1}" ${lock?'disabled':''}><button class="star${t.seed?' on':''}" data-a="seed" data-id="${t.id}" aria-label="Reekshoofd" title="Reekshoofd" ${lock?'disabled':''}>★</button><button class="star" data-a="del" data-id="${t.id}" aria-label="Verwijder" ${lock?'disabled':''}>×</button></div>`).join(''):'<p class="dim">Nog geen teams. Laad de Excel in, plak namen, of probeer het voorbeeld.</p>';
+  document.querySelectorAll('#opzet .row.ctl button, #paste, [data-a=addpaste], #file').forEach(e=>e.disabled=lock);
+  $('#lockmsg').textContent=lock?'De loting is gestart: de teamlijst ligt vast. Wil je teams wijzigen, doe dan eerst “Loting overdoen”.':'';
+  const p=plan();
+  $('#sys').innerHTML=!p?'<p class="dim">Voeg minimaal 4 teams toe.</p>':`
+    <div class="steps">
+      <div class="step"><span class="lbl">Poulefase</span><b>${p.P} poules</b>${sizesText(p.sizes)} · ${p.pm} partijen</div>
+      <span class="arrow">→</span>
+      <div class="step"><span class="lbl">Winnaarsronde</span><b>${p.K} teams</b>${p.ko} partijen</div>
+      ${p.plate?`<div class="step r"><span class="lbl">Verliezersronde</span><b>${p.M} teams</b>${p.pl} partijen</div>`:''}
+    </div>
+    <p><b>${qualText(p)}</b> gaan door naar de winnaarsronde${p.plate?`; de overige ${p.M} teams spelen de verliezersronde${np2(p.M)>p.M?` (${np2(p.M)-p.M} beste krijgen een vrijloting)`:''}`:''}.</p>
+    <p class="note">Iedereen speelt in de poule tegen iedereen (minimaal ${Math.min(...p.sizes)-1} partijen per team). Nummers ${Math.floor(p.K/p.P)+1} worden onderling vergeleken op punten per partij en legsaldo per partij, zodat kleinere poules geen nadeel hebben. Alle partijen van een poule blijven op het eigen bord van die poule (bij meer poules dan borden delen sommige borden twee poules). Elke partij op een bord krijgt een schrijver: in de poules een team uit dezelfde poule, in de eerste knock-outronde een team dat pas later speelt, daarna een team dat al verloren heeft. In de eerste knock-outronde treffen teams uit dezelfde poule elkaar niet. In de knock-out gooit de winnaarsronde op de eerste helft van de borden (bij 6 borden: 1 t/m 3) en de verliezersronde op de rest (4 t/m 6); is een van beide klaar, dan mag de ander alle borden gebruiken. Totaal ${p.pm+p.ko+p.pl} partijen, met ${S.set.boards} borden en ${S.set.min} min per partij ongeveer <b>${hm(p.min)}</b> speeltijd.</p>`;
+  const sel=(id,vals,v)=>{const e=$(id);e.innerHTML=vals.map(([x,t])=>`<option value="${x}">${t}</option>`).join('');e.value=v};
+  const n=started()?S.queue.length:S.teams.length;
+  sel('#sPools',[[0,'Automatisch'],...Array.from({length:Math.max(1,Math.floor(n/2))},(_,i)=>[i+1,`${i+1} poules`])],S.set.pools);
+  const lg=[[1,'1 leg'],[3,'Best of 3'],[5,'Best of 5'],[7,'Best of 7']];
+  sel('#sLP',lg,S.set.legsPool);sel('#sLK',lg,S.set.legsKO);sel('#sLF',lg,S.set.legsFinal);sel('#sLV',lg,S.set.legsPlate);sel('#sLVF',lg,S.set.legsPlateFinal);
+  $('#sKo').value=S.set.ko;$('#sName').value=S.name;$('#sBoards').value=S.set.boards;$('#sMin').value=S.set.min;
+  $('#sPlate').checked=!!S.set.plate;$('#sAuto').checked=!!S.set.auto;
+  $('#sPools').disabled=lock;$('#sKo').disabled=S.koMade;$('#sPlate').disabled=S.koMade;
+}
+
+function renderDrawBtns(){
+  const b=$('#drawBtns');
+  if(!started())b.innerHTML=`<button class="pri big" data-a="start" ${S.teams.length<4?'disabled':''}>Start de loting</button>`;
+  else if(!drawDone())b.innerHTML=`<button class="pri big" data-a="draw" ${anim?'disabled':''}>Trek team ${S.drawn+1} van ${S.queue.length}</button><button data-a="drawall" data-c ${anim?'disabled':''}>Rest in één keer</button>`;
+  else b.innerHTML=`<a href="#schema" class="go" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;color:#fff;text-decoration:none;font-weight:600">Naar de borden →</a><button data-a="redraw" data-c>Loting overdoen</button>`;
+  if(started()&&!drawDone())b.innerHTML+=`<button data-a="redraw" data-c ${anim?'disabled':''}>Opnieuw</button>`;
+}
+function renderLoting(){
+  const p=plan();
+  if(!anim){
+    if(!started()){$('#drum').textContent=S.teams.length>=4?`${S.teams.length} teams`:'Eerst teams invoeren';$('#drumPool').textContent=''}
+    else if(drawDone()){$('#drum').textContent='Loting klaar!';$('#drumPool').textContent=''}
+    else if(S.drawn===0){$('#drum').textContent='Klaar voor de eerste trekking';$('#drumPool').textContent=''}
+  }
+  renderDrawBtns();
+  const rest=started()?S.queue.slice(S.drawn):S.teams.map(t=>t.id);
+  $('#pot').innerHTML=rest.length?`<span class="lbl" style="width:100%">Nog in de pot (${rest.length})</span>`+shuffleView(rest).map(id=>`<span class="chip${team(id)?.seed?' s':''}">${esc(nm(id))}</span>`).join(''):'';
+  const pools=started()?S.pools:(p?p.sizes.map((s,i)=>({n:L(i),size:s,t:[]})):[]);
+  $('#drawPools').innerHTML=pools.map(pl=>`<div class="pc"><h4>Poule ${pl.n}<span>${pl.t.length}/${pl.size}</span></h4><ol>${pl.t.map(id=>`<li class="${id===lastDrawn?'new':''}">${esc(nm(id))}</li>`).join('')}${'<li class="empty">&nbsp;</li>'.repeat(pl.size-pl.t.length)}</ol></div>`).join('');
+}
+const shuffleView=a=>a.slice().sort((x,y)=>nm(x).localeCompare(nm(y),'nl'));
+
+function renderSchema(){
+  const B=+S.set.boards;
+  $('#boards').innerHTML=[...Array(B)].map((_,i)=>{const k=i+1,m=S.matches.find(m=>m.board===k);
+    if(m)return `<div class="bd"><div class="bh"><b>Bord ${k}</b><span class="lbl">${esc(label(m))}</span></div>${mrow(m,true)}${refLine(m,true)}<button class="ctl lk" data-a="unb" data-id="${m.id}">terug in de wachtrij</button></div>`;
+    return `<div class="bd free"><div class="bh"><b>Bord ${k}</b><span class="lbl">vrij</span></div>${eligible(k).length?`<button class="ctl go" data-a="board" data-k="${k}" style="margin-top:8px">Volgende partij erop</button>`:`<p class="dim">${S.matches.length?'Even wachten op uitslagen…':'Nog geen partijen: eerst de loting.'}</p>`}</div>`}).join('');
+  const b=busy();
+  const q=S.matches.filter(m=>!m.done&&!m.board&&m.a&&m.b).sort((x,y)=>x.ord-y.ord).slice(0,8);
+  $('#queue').innerHTML=q.length?q.map(m=>`<li><b>${esc(nm(m.a))}</b> – <b>${esc(nm(m.b))}</b> <span class="lbl">${esc(label(m))}${b.has(m.a)||b.has(m.b)?' · team speelt of schrijft nog':''}</span></li>`).join(''):'<li class="dim">Niets in de wachtrij</li>';
+  const st=['P','K','L'].map(s=>{const ms=S.matches.filter(m=>m.st===s&&!m.bye);return[s,ms.filter(m=>m.done).length,ms.length]}).filter(x=>x[2]);
+  const nmS={P:'Poules',K:'Winnaarsronde',L:'Verliezersronde'};
+  $('#prog').innerHTML=st.length?st.map(([s,d,t])=>`<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${nmS[s]}</span><b>${d}/${t}</b></div><div style="height:10px;background:#0f1512;border-radius:6px;overflow:hidden"><div style="height:100%;width:${t?d/t*100:0}%;background:${s==='L'?'var(--red)':'var(--green)'}"></div></div></div>`).join(''):'<p class="dim">Na de loting verschijnt hier de voortgang.</p>';
+  document.querySelectorAll('#ftabs button').forEach(x=>x.classList.toggle('on',x.dataset.f===filt));
+  const all=S.matches.filter(m=>!m.bye&&(filt==='all'||(filt==='open'?!m.done:m.done))).sort((x,y)=>x.ord-y.ord);
+  const fb=freeBoard();
+  $('#mlist').innerHTML=all.length?all.map(m=>`<div class="it"><span class="lbl">${esc(label(m))}${m.board?` · <b style="color:var(--green)">bord ${m.board}</b>${m.ref?` · schrijver ${esc(nm(m.ref))}`:''}`:''}</span>${mrow(m)}<span class="ctl">${!m.done&&!m.board&&m.a&&m.b&&boardFor(m)&&!b.has(m.a)&&!b.has(m.b)?`<button data-a="play" data-id="${m.id}">Op bord ${boardFor(m)}</button>`:''}</span></div>`).join(''):'<p class="dim">Geen partijen in deze lijst.</p>';
+}
+
+function renderPoules(){
+  const qual=qualSet();
+  $('#poolCards').innerHTML=S.pools.length&&drawDone()?S.pools.map((p,pi)=>{const ms=S.matches.filter(m=>m.st==='P'&&m.pool===pi);const d=ms.filter(m=>m.done).length;
+    return `<div class="pc"><h4>Poule ${p.n}<span>${d}/${ms.length} gespeeld</span></h4><div class="scroll">${poolTable(pi,qual)}</div><details><summary>Partijen</summary>${ms.map(m=>mrow(m)).join('')}</details></div>`}).join(''):'<p class="dim">Na de loting staan hier de poules met live stand.</p>';
+}
+
+function bracketHTML(st){
+  const ms=S.matches.filter(m=>m.st===st);if(!ms.length)return '';
+  const R=ms[0].R;let h='<div class="brk">';
+  for(let r=0;r<R;r++){const col=ms.filter(m=>m.r===r).sort((x,y)=>x.i-y.i);
+    h+=`<div class="col"><h4>${esc(rname(col[0]))}</h4>${col.map(m=>{const w=winner(m);
+      const line=(id,l)=>`<div class="bt${m.done&&!m.bye&&w===id?' w':''}"><span>${tn(id,m)}</span><b>${m.done&&!m.bye?l:''}</b></div>`;
+      return `<div class="bc${m.board?' live':''}">${m.board?`<div class="bdl">Bord ${m.board}${m.ref?` · schrijver ${esc(nm(m.ref))}`:''}</div>`:''}${line(m.a,m.la)}${line(m.b,m.lb)}${!m.done&&m.a&&m.b?`<div class="rb ctl">${opts(m).map(([x,y])=>`<button data-a="res" data-id="${m.id}" data-la="${x}" data-lb="${y}">${x}–${y}</button>`).join('')}</div>`:''}${m.done&&!m.bye?`<button class="ctl lk" data-a="clr" data-id="${m.id}">wijzig</button>`:''}</div>`}).join('')}</div>`}
+  return h+'</div>';
+}
+function champs(){
+  return ['K','L'].map(st=>{const f=S.matches.find(m=>m.st===st&&m.r===m.R-1);if(!f||!f.done)return '';
+    return `<div class="champ"><span class="lbl">${st==='K'?'Toernooiwinnaar':'Winnaar verliezersronde'}</span><b>${esc(nm(winner(f)))}</b></div>`}).join('');
+}
+function renderKO(){
+  const p=plan(),box=$('#koBody');
+  if(!drawDone()||!p){box.innerHTML='<p class="dim">Eerst de loting en de poules.</p>';return}
+  if(!S.koMade){
+    const rk=ranking(),open=S.matches.filter(m=>m.st==='P'&&!m.done).length;
+    box.innerHTML=`<div class="card"><h3>Stand over alle poules</h3><p class="note">${qualText(p)} gaan door (boven de rode lijn). Vergelijking tussen poules op punten per partij, dan legsaldo per partij.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Plaats</th><th class="t">Team</th><th>Poule</th><th>Pos.</th><th>G</th><th>Ptn</th><th>+/−</th></tr></thead><tbody>${rk.map((r,i)=>`<tr class="${i<p.K?'q':''}${i===p.K-1?' cut':''}"><td>${i+1}</td><td class="t">${esc(nm(r.id))}</td><td>${S.pools[r.pool].n}</td><td>${r.pos}</td><td>${r.g}</td><td>${r.pts}</td><td>${r.lf-r.la}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row ctl" style="margin-top:14px">${open?`<span class="dim">Nog ${open} poulepartijen open.</span><button data-a="mkko" data-c>Toch knock-out maken</button>`:`<button class="pri big" data-a="mkko">Maak de knock-out</button>`}</div></div>`;
+    return;
+  }
+  box.innerHTML=champs()+`<h3>Winnaarsronde</h3>${bracketHTML('K')}${S.matches.some(m=>m.st==='L')?`<h3 style="margin-top:20px">Verliezersronde</h3>${bracketHTML('L')}`:''}<div class="row ctl" style="margin-top:16px"><button data-a="reko" data-c>Knock-out opnieuw maken</button><span class="note">Wist alle knock-outuitslagen en zet de poule-uitslagen weer open.</span></div>`;
+}
+
+function renderScherm(){
+  if(G().go&&G().matches.length){$('#sTitle').textContent=S.name+' · single';$('#sBody').innerHTML=sScherm();return}
+  $('#sTitle').textContent=S.name;
+  const B=+S.set.boards,on=[...Array(B)].map((_,i)=>S.matches.find(m=>m.board===i+1)).map((m,i)=>m?`<div class="bd"><div class="bh"><b>Bord ${i+1}</b><span class="lbl">${esc(label(m))}</span></div>${mrow(m,true).replace(/<span class="rb ctl">[\s\S]*?<\/span><\/span>/,'</span>')}${refLine(m)}</div>`:'').join('');
+  const q=S.matches.filter(m=>!m.done&&!m.board&&m.a&&m.b).sort((x,y)=>x.ord-y.ord).slice(0,6);
+  let right='';
+  if(S.koMade)right=champs()+`<h3>Winnaarsronde</h3>${bracketHTML('K')}${S.matches.some(m=>m.st==='L')?`<h3>Verliezersronde</h3>${bracketHTML('L')}`:''}`;
+  else if(drawDone()){const qual=qualSet();right=`<div class="pools">${S.pools.map((p,pi)=>`<div class="pc"><h4>Poule ${p.n}</h4>${poolTable(pi,qual)}</div>`).join('')}</div>`}
+  else if(started())right=`<div class="pools">${S.pools.map(p=>`<div class="pc"><h4>Poule ${p.n}</h4><ol>${p.t.map(id=>`<li class="${id===lastDrawn?'new':''}">${esc(nm(id))}</li>`).join('')}</ol></div>`).join('')}</div>`;
+  $('#sBody').innerHTML=S.matches.length?`<div class="sg"><div><h3>Nu op de borden</h3><div class="sb">${on||'<p class="dim">Alle borden vrij</p>'}</div><h3 style="margin-top:18px">Straks</h3><ol class="queue">${q.map(m=>`<li><b>${esc(nm(m.a))}</b> – <b>${esc(nm(m.b))}</b> <span class="lbl">${esc(label(m))}</span></li>`).join('')||'<li class="dim">–</li>'}</ol></div><div>${right}</div></div>`:(right||'<p class="dim">Hier komt het live overzicht voor op de beamer zodra de loting begint.</p>');
+  $('#sBody').insertAdjacentHTML('beforeend',sQrBlock());
+}
+
+/* ================= SINGLETOERNOOI ================= */
+// Vul hier je Firebase Realtime Database-adres in (zonder / op het eind). Hetzelfde adres staat in inschrijven.html.
+const DB_URL='';
+function freshSg(){return{players:[],hidden:[],queue:[],drawn:0,size:0,slots:[],matches:[],boards:6,go:false,form:'',db:'',nid:1,late:0}}
+const G=()=>S.sg;
+const sgLocked=()=>G().queue.length>0;
+const sgDrawDone=()=>sgLocked()&&G().drawn>=G().queue.length;
+const pl=id=>G().players.find(p=>p.id===id);
+const pn=id=>pl(id)?.name??'?';
+const pnk=id=>{const p=pl(id);return p?esc(p.name)+(p.nick?` <span class="nick">“${esc(p.nick)}”</span>`:''):'<i class="dim">nog onbekend</i>'};
+const clean=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+const dblDone=()=>{const f=S.matches.find(m=>m.st==='K'&&m.r===m.R-1);return!!(f&&f.done)};
+const dbBase=()=>(G().db||DB_URL||'').trim().replace(/\/+$/,'');
+function formUrl(){if(G().form)return G().form.trim();if(/^https?:$/.test(location.protocol)&&!/claude/.test(location.host))return new URL('inschrijven.html',location.href).href;return ''}
+let sgStatus='',sgAnim=false,sgLast=null;
+
+async function pullRegs(manual){
+  if(!dbBase()){sgStatus='Nog geen Firebase-adres ingesteld: alleen handmatig toevoegen werkt.';renderSingle();return}
+  try{
+    const r=await fetch(dbBase()+'/darttoernooi/single.json',{cache:'no-store'});if(!r.ok)throw 0;
+    const d=(await r.json())||{};let add=0,late=0;
+    for(const[k,v]of Object.entries(d)){
+      if(!v||G().hidden.includes(k)||G().players.some(p=>p.key===k))continue;
+      if(sgLocked()){late++;continue}
+      G().players.push({id:'s'+G().nid++,key:k,name:clean(v.naam,40)||'?',nick:clean(v.bijnaam,30),fin:Math.max(0,Math.min(170,+v.finish||0))});add++}
+    G().late=late;
+    sgStatus='Laatst opgehaald om '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'. Nieuwe aanmeldingen komen elke 10 seconden binnen.';
+    if(add){save();toast(add===1?'Nieuwe inschrijving binnen':`${add} nieuwe inschrijvingen binnen`)}
+  }catch(e){sgStatus='Ophalen lukt hier niet. Dit werkt op je eigen site (GitHub) met het Firebase-adres ingevuld.'}
+  renderSingle();renderScherm();
+}
+setInterval(()=>{if(S&&!sgLocked()&&dbBase()&&document.hasFocus()&&/^#(single|scherm)$/.test(location.hash))pullRegs()},10000);
+
+function qrSvg(url){
+  if(!url||!window.qrcode)return '';
+  try{const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount();let d='';
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+2} ${r+2}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR-code naar het inschrijfformulier"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}catch(e){return ''}
+}
+const qrOrNote=u=>qrSvg(u)||`<div style="color:#333;padding:12px;font-size:14px">${u?'QR-code laden…':'Vul bij Instellingen single het adres van het formulier in.'}</div>`;
+
+/* --- loting --- */
+const sBest=n=>n<=2?7:n<=16?5:3;
+function sgStart(){
+  const n=G().players.length;if(n<2){toast('Minimaal 2 spelers nodig');return}
+  G().size=np2(n);G().queue=shuffle(G().players.map(p=>p.id));G().drawn=0;G().slots=Array(G().size).fill(null);G().matches=[];G().go=false;sgLast=null;save();render();
+}
+const sgPos=k=>seedOrder(G().size).indexOf(k+1);
+function sgPlace(){const id=G().queue[G().drawn];G().slots[sgPos(G().drawn)]=id;G().drawn++;sgLast=id;if(sgDrawDone())sgBuild()}
+function sgBuild(){
+  const size=G().size,R=Math.log2(size),ms=[];
+  for(let r=0;r<R;r++){const cnt=size>>(r+1);for(let i=0;i<cnt;i++)ms.push({id:`S${r}-${i}`,r,i,R,a:null,b:null,best:sBest(size>>r),la:null,lb:null,done:false,board:null,ref:null,ord:r*1000+i})}
+  for(let i=0;i<size/2;i++){ms[i].a=G().slots[2*i];ms[i].b=G().slots[2*i+1]}
+  G().matches=ms;
+  for(let i=0;i<size/2;i++){const m=ms[i];if(!m.a||!m.b){m.done=true;m.bye=true;sAdv(m)}}
+}
+function roll(el,names,final,cb){let t=0,d=45;el.classList.remove('hit');
+  const step=()=>{el.textContent=names[rnd(names.length)]||final;t+=d;d*=1.13;if(t<2300)setTimeout(step,d);else{el.textContent=final;el.classList.add('hit');cb()}};step()}
+function sgDraw(){
+  if(sgAnim||sgDrawDone())return;
+  const id=G().queue[G().drawn],pos=sgPos(G().drawn),el=$('#sgDrum');
+  const fin=()=>{sgPlace();save();render()};
+  if(!$('#single').classList.contains('on')){fin();return}
+  sgAnim=true;renderSgDrawBtns();$('#sgSub').textContent='';
+  roll(el,G().queue.slice(G().drawn).map(pn),pn(id),()=>{sgAnim=false;const p=pl(id);
+    $('#sgSub').textContent=`${p&&p.nick?'“'+p.nick+'” · ':''}→ partij ${Math.floor(pos/2)+1}`;fin()});
+}
+
+/* --- partijen --- */
+const sGet=id=>G().matches.find(m=>m.id===id);
+const sWin=m=>m.bye?(m.a||m.b):(m.done?(m.la>m.lb?m.a:m.b):null);
+const sNext=m=>m.r>=m.R-1?null:G().matches.find(x=>x.r===m.r+1&&x.i===m.i>>1);
+const sSlot=m=>m.i%2?'b':'a';
+function sAdv(m){const n=sNext(m);if(n)n[sSlot(m)]=sWin(m)}
+function sRes(id,la,lb){
+  const m=sGet(id);if(!m)return;const n=sNext(m),w=la>lb?m.a:m.b;
+  if(n&&(n.done||n.board)&&n[sSlot(m)]!==w){toast('De volgende ronde loopt al met de andere winnaar. Wis eerst die uitslag.');return}
+  m.la=la;m.lb=lb;m.done=true;const b=m.board;m.board=null;sAdv(m);sAuto(b);save();render();
+}
+function sClr(id){
+  const m=sGet(id);if(!m)return;const n=sNext(m);
+  if(n&&(n.done||n.board)){toast('De winnaar speelt al verder. Wis eerst de uitslag in de volgende ronde.');return}
+  m.done=false;m.la=m.lb=null;if(n)n[sSlot(m)]=null;save();render();
+}
+function sBusy(){const s=new Set();G().matches.forEach(m=>{if(m.board){s.add(m.a);s.add(m.b);if(m.ref)s.add(m.ref)}});return s}
+function sElig(){const b=sBusy();return G().matches.filter(m=>!m.done&&!m.board&&m.a&&m.b&&!b.has(m.a)&&!b.has(m.b)).sort((x,y)=>x.ord-y.ord)}
+function sRef(m,skip=[]){
+  const b=sBusy(),cnt={};G().matches.forEach(x=>{if(x.ref&&x!==m)cnt[x.ref]=(cnt[x.ref]||0)+1});
+  const ok=id=>id&&id!==m.a&&id!==m.b&&!b.has(id)&&!skip.includes(id);
+  const soon=new Set(sElig().filter(x=>x!==m).slice(0,G().boards).flatMap(x=>[x.a,x.b]));
+  const all=G().players.map(p=>p.id).filter(ok);
+  let c=m.r===0?all:G().matches.filter(x=>x.done&&!x.bye).map(x=>x.la>x.lb?x.b:x.a).filter(ok);
+  if(!c.length)c=all;
+  c=shuffle([...new Set(c)]).sort((x,y)=>(soon.has(x)?1:0)-(soon.has(y)?1:0)||(cnt[x]||0)-(cnt[y]||0));
+  return c[0]||null;
+}
+function sPut(m,k){m.board=k;m.skip=[];m.ref=sRef(m)}
+function sAuto(prefer){
+  if(!G().go)return;const B=G().boards;G().matches.forEach(m=>{if(m.board>B){m.board=null;m.ref=null}});
+  const order=[...Array(B)].map((_,i)=>i+1);if(prefer)order.sort((x,y)=>(x===prefer?-1:0)-(y===prefer?-1:0));
+  for(const k of order){if(G().matches.some(m=>m.board===k))continue;const e=sElig();if(!e.length)break;sPut(e[0],k)}
+}
+const sRN=m=>{const n=G().size>>m.r;return n===2?'Finale':n===4?'Halve finale':n===8?'Kwartfinale':'Laatste '+n};
+
+/* --- weergave --- */
+function sRow(m,big,nob){
+  const wA=m.done&&!m.bye&&m.la>m.lb,wB=m.done&&!m.bye&&m.lb>m.la;let mid;
+  if(m.done)mid=`<span class="sc">${m.la}–${m.lb}</span>${nob?'':`<button class="ctl lk" data-a="s-clr" data-id="${m.id}">wijzig</button>`}`;
+  else if(m.a&&m.b)mid=nob?'<span class="dim">tegen</span>':`<span class="vs">tegen</span><span class="rb ctl">${opts(m).map(([x,y])=>`<button data-a="s-res" data-id="${m.id}" data-la="${x}" data-lb="${y}" aria-label="${x} tegen ${y}">${x}–${y}</button>`).join('')}</span>`;
+  else mid='<span class="dim">–</span>';
+  return `<div class="mr${big?' big':''}"><span class="tm a${wA?' w':''}">${pnk(m.a)}</span><span class="mid">${mid}</span><span class="tm b${wB?' w':''}">${pnk(m.b)}</span></div>`;
+}
+const sRefLine=(m,btn)=>`<div class="lbl" style="margin-top:6px">Schrijver: <b style="color:var(--ink)">${m.ref?esc(pn(m.ref)):'niemand vrij'}</b>${btn?` <button class="ctl lk" data-a="s-ref" data-id="${m.id}">andere schrijver</button>`:''}</div>`;
+function sBoardsHTML(nob){
+  return [...Array(G().boards)].map((_,i)=>{const k=i+1,m=G().matches.find(m=>m.board===k);
+    if(m)return `<div class="bd"><div class="bh"><b>Bord ${k}</b><span class="lbl">${esc(sRN(m))} · best of ${m.best}</span></div>${sRow(m,true,nob)}${sRefLine(m,!nob)}${nob?'':`<button class="ctl lk" data-a="s-unb" data-id="${m.id}">terug in de wachtrij</button>`}</div>`;
+    if(nob)return '';
+    return `<div class="bd free"><div class="bh"><b>Bord ${k}</b><span class="lbl">vrij</span></div>${G().go&&sElig().length?`<button class="ctl go" data-a="s-board" data-k="${k}" style="margin-top:8px">Volgende partij erop</button>`:`<p class="dim">${G().go?'Even wachten op uitslagen…':'Start eerst het singletoernooi op de borden.'}</p>`}</div>`}).join('');
+}
+function sQueueHTML(){const q=G().matches.filter(m=>!m.done&&!m.board&&m.a&&m.b).sort((x,y)=>x.ord-y.ord).slice(0,8);
+  return q.length?q.map(m=>`<li><b>${esc(pn(m.a))}</b> – <b>${esc(pn(m.b))}</b> <span class="lbl">${esc(sRN(m))}</span></li>`).join(''):'<li class="dim">Niets in de wachtrij</li>'}
+function sBracketHTML(nob){
+  const ms=G().matches;if(!ms.length)return '';const R=ms[0].R;let h='<div class="brk">';
+  for(let r=0;r<R;r++){const col=ms.filter(m=>m.r===r).sort((x,y)=>x.i-y.i);
+    h+=`<div class="col"><h4>${esc(sRN(col[0]))} · bo${col[0].best}</h4>${col.map(m=>{const w=sWin(m);
+      const line=(id,l)=>`<div class="bt${m.done&&!m.bye&&w===id?' w':''}"><span>${id?esc(pn(id)):(m.bye?'<i class="dim">vrij</i>':'<i class="dim">…</i>')}</span><b>${m.done&&!m.bye?l:''}</b></div>`;
+      return `<div class="bc${m.board?' live':''}">${m.board?`<div class="bdl">Bord ${m.board}${m.ref?` · schrijver ${esc(pn(m.ref))}`:''}</div>`:''}${line(m.a,m.la)}${line(m.b,m.lb)}${!nob&&!m.done&&m.a&&m.b?`<div class="rb ctl">${opts(m).map(([x,y])=>`<button data-a="s-res" data-id="${m.id}" data-la="${x}" data-lb="${y}">${x}–${y}</button>`).join('')}</div>`:''}${!nob&&m.done&&!m.bye?`<button class="ctl lk" data-a="s-clr" data-id="${m.id}">wijzig</button>`:''}</div>`}).join('')}</div>`}
+  return h+'</div>';
+}
+function sChamp(){const f=G().matches.find(m=>m.r===m.R-1);if(!f||!f.done)return '';const id=sWin(f),p=pl(id);
+  return `<div class="champ"><span class="lbl">Winnaar singletoernooi</span><b>${esc(pn(id))}${p&&p.nick?` “${esc(p.nick)}”`:''}</b></div>`}
+function sQrBlock(){if(sgLocked())return '';const u=formUrl();
+  return `<div class="card" style="margin-top:18px"><div class="qrrow"><div class="qrbox" style="width:min(100%,220px)">${qrOrNote(u)}</div><div><h3>Doe mee aan het singletoernooi!</h3><p class="dim">Scan de code en vul je naam, bijnaam en hoogste finish in.</p><div class="cnt">${G().players.length}</div><div class="dim">spelers ingeschreven</div></div></div></div>`}
+
+function renderSgDrawBtns(){const b=$('#sgDrawBtns'),g=G();
+  b.innerHTML=!sgDrawDone()?`<button class="pri big" data-a="s-draw" ${sgAnim?'disabled':''}>Trek speler ${g.drawn+1} van ${g.queue.length}</button><button data-a="s-drawall" data-c ${sgAnim?'disabled':''}>Rest in één keer</button><button data-a="s-redraw" data-c ${sgAnim?'disabled':''}>Opnieuw</button>`:''}
+function renderSingle(){
+  if(!S)return;const g=G(),n=g.players.length,locked=sgLocked(),act=document.activeElement;
+  const size=np2(Math.max(n,2));
+  $('#sgIntro').textContent=locked?(sgDrawDone()?`Bracket van ${g.size}: laatste 64 en 32 best of 3, laatste 16, 8 en 4 best of 5, finale best of 7.`:'Live loting: elke trekking zet een speler op zijn plek in de eerste ronde.'):'Start na het dubbeltoernooi. Spelers schrijven zich in via de QR-code; jij kunt spelers toevoegen en verwijderen.';
+  $('#sgReg').hidden=locked;$('#sgDrawBox').hidden=!locked||sgDrawDone();$('#sgPlay').hidden=!sgDrawDone();
+  if(!locked){
+    const u=formUrl();$('#sgQr').innerHTML=qrOrNote(u);$('#sgUrl').textContent=u||'';
+    $('#sgCount').textContent=n;$('#sgN2').textContent=`(${n})`;$('#sgStatus').textContent=sgStatus||(dbBase()?'':'Nog geen Firebase-adres ingesteld: alleen handmatig toevoegen werkt.');
+    for(const[id,v]of[['sgForm',g.form],['sgDb',g.db],['sgBoards',g.boards]])if(act!==$('#'+id))$('#'+id).value=v;
+    $('#sgList').innerHTML=n?g.players.map((p,i)=>`<tr><td>${i+1}</td><td class="t">${esc(p.name)}</td><td class="t nick">${esc(p.nick)}</td><td>${p.fin||''}</td><td class="ctl"><button class="star" data-a="s-del" data-id="${p.id}" aria-label="Verwijder ${esc(p.name)}">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="dim">Nog niemand ingeschreven.</td></tr>';
+    $('#sgInfo').innerHTML=n>=2?`${n} spelers → bracket van <b>${size}</b>${size>n?` (${size-n} vrijlotingen in de eerste ronde)`:''}.`:'';
+    $('#sgStartRow').innerHTML=`<button class="pri big" data-a="s-start" ${n<2?'disabled':''} ${dblDone()?'':'data-c'}>Start de loting</button>${dblDone()?'':'<span class="note">Het dubbeltoernooi is nog niet klaar.</span>'}<button data-a="s-reset" data-c>Lijst leegmaken</button>`;
+  }else if(!sgDrawDone()){
+    if(!sgAnim){if(g.drawn===0){$('#sgDrum').textContent='Klaar voor de eerste trekking';$('#sgSub').textContent=''}}
+    renderSgDrawBtns();
+    const rest=g.queue.slice(g.drawn);
+    $('#sgPot').innerHTML=rest.length?`<span class="lbl" style="width:100%">Nog in de pot (${rest.length})</span>`+rest.slice().sort((a,b)=>pn(a).localeCompare(pn(b),'nl')).map(id=>`<span class="chip">${esc(pn(id))}</span>`).join(''):'';
+    const so=seedOrder(g.size),cell=p=>{const id=g.slots[p];return `<div class="${id&&id===sgLast?'new':''}">${id?pnk(id):(so[p]>g.queue.length?'<i class="dim">vrij</i>':'&nbsp;')}</div>`};
+    $('#sgSlots').innerHTML=[...Array(g.size/2)].map((_,i)=>`<div class="sp"><span class="lbl">Partij ${i+1}</span>${cell(2*i)}${cell(2*i+1)}</div>`).join('');
+  }else{
+    const done=g.matches.filter(m=>m.done&&!m.bye).length,tot=g.matches.filter(m=>!m.bye).length;
+    $('#sgPlay').innerHTML=sChamp()+(g.go?'':`<div class="card ctl" style="margin-bottom:16px"><h3>Loting klaar</h3><p class="dim">${dblDone()?'Het dubbeltoernooi is klaar: de borden zijn vrij.':'Let op: het dubbeltoernooi is nog niet klaar.'}</p><button class="pri big" data-a="s-go" ${dblDone()?'':'data-c'}>Start singletoernooi op de borden</button></div>`)+
+      `<div class="boards">${sBoardsHTML()}</div><div class="grid g2" style="margin-top:18px"><div class="card"><h3>Straks aan de beurt</h3><ol class="queue">${sQueueHTML()}</ol></div><div class="card"><h3>Voortgang</h3><b>${done}/${tot}</b> partijen gespeeld${g.late?`<p class="note">${g.late} aanmelding(en) kwamen na de loting binnen en doen niet mee.</p>`:''}</div></div>`+
+      `<h3 style="margin-top:20px">Bracket</h3>${sBracketHTML()}<div class="row ctl" style="margin-top:14px"><button data-a="s-redraw" data-c>Loting overdoen</button><span class="note">Wist de bracket en alle uitslagen van de single.</span></div>`;
+  }
+}
+function sScherm(){
+  return sChamp()+`<div class="sg"><div><h3>Nu op de borden</h3><div class="sb">${sBoardsHTML(true)||'<p class="dim">Alle borden vrij</p>'}</div><h3 style="margin-top:18px">Straks</h3><ol class="queue">${sQueueHTML()}</ol></div><div><h3>Bracket</h3>${sBracketHTML(true)}</div></div>`;
+}
+function qrBigOpen(){const u=formUrl(),o=$('#qrBig');o.innerHTML=`<h2>Doe mee aan het singletoernooi!</h2><div class="qrbox">${qrOrNote(u)}</div><p class="dim" style="font-size:20px">Scan de code · naam, bijnaam en hoogste finish · <b style="color:var(--gold)">${G().players.length} ingeschreven</b></p><p class="url">${esc(u)}</p>`;o.classList.add('on');
+  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}}
+
+function sgAddPlayer(name,nick,fin){name=clean(name,40);if(!name)return false;
+  if(G().players.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.nick.toLowerCase()===clean(nick,30).toLowerCase()))return false;
+  G().players.push({id:'s'+G().nid++,key:null,name,nick:clean(nick,30),fin:Math.max(0,Math.min(170,parseInt(fin)||0))});return true}
+function singleAct(a,el,id){
+  const g=G();
+  switch(a){
+    case 's-res':sRes(id,+el.dataset.la,+el.dataset.lb);break;
+    case 's-clr':sClr(id);break;
+    case 's-start':sgStart();break;
+    case 's-draw':sgDraw();break;
+    case 's-drawall':while(!sgDrawDone())sgPlace();save();render();break;
+    case 's-redraw':g.queue=[];g.drawn=0;g.slots=[];g.matches=[];g.go=false;sgLast=null;save();render();break;
+    case 's-add':{if(sgLocked())break;if(sgAddPlayer($('#sgN').value,$('#sgK').value,$('#sgF').value)){$('#sgN').value='';$('#sgK').value='';$('#sgF').value='';$('#sgN').focus();save();renderSingle();renderScherm()}else toast('Vul een naam in (en geen dubbele speler).');break}
+    case 's-paste':{if(sgLocked())break;let c=0;$('#sgPaste').value.split(/\r?\n/).forEach(l=>{const[x,y,z]=l.split(/\t|;/);if(sgAddPlayer(x,y,z))c++});$('#sgPaste').value='';save();renderSingle();toast(`${c} spelers toegevoegd`);break}
+    case 's-del':{if(sgLocked())break;const p=pl(id);if(p&&p.key)g.hidden.push(p.key);g.players=g.players.filter(x=>x.id!==id);save();renderSingle();renderScherm();break}
+    case 's-reset':g.hidden=[...g.hidden,...g.players.map(p=>p.key).filter(Boolean)];g.players=[];save();render();break;
+    case 's-pull':pullRegs(true);break;
+    case 's-qrbig':qrBigOpen();break;
+    case 's-qrclose':$('#qrBig').classList.remove('on');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}break;
+    case 's-go':g.go=true;sAuto();save();render();break;
+    case 's-board':{const m=sElig()[0];if(m){sPut(m,+el.dataset.k);save();render()}break}
+    case 's-unb':{const m=sGet(id);if(m){m.board=null;m.ref=null;m.ord=Math.max(...g.matches.filter(x=>x.r===m.r).map(x=>x.ord))+0.5;save();render()}break}
+    case 's-ref':{const m=sGet(id);if(m){m.skip=[...(m.skip||[]),m.ref].filter(Boolean);let r=sRef(m,m.skip);if(!r){m.skip=[m.ref].filter(Boolean);r=sRef(m,m.skip)||m.ref}m.ref=r;save();render()}break}
+  }
+}
+function sgChange(t){const g=G();
+  if(t.id==='sgForm')g.form=t.value.trim();
+  else if(t.id==='sgDb'){g.db=t.value.trim();sgStatus=''}
+  else if(t.id==='sgBoards'){g.boards=Math.max(1,Math.min(24,+t.value||6));sAuto()}
+  else return;
+  save();render();if(t.id==='sgDb'&&dbBase())pullRegs(true);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['sgN','sgK','sgF'].includes(e.target.id)){e.preventDefault();singleAct('s-add')}});
+
+function render(skipList){renderNav();renderOpzet(skipList);renderLoting();renderSchema();renderPoules();renderKO();renderSingle();renderScherm()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+  if(el.hasAttribute('data-c')&&!el.dataset.armed){const t=el.textContent;el.dataset.armed=1;el.textContent='Zeker? Klik nogmaals';setTimeout(()=>{if(el.isConnected){delete el.dataset.armed;el.textContent=t}},3500);return}
+  const id=el.dataset.id;
+  switch(el.dataset.a){
+    case 'res':setResult(id,+el.dataset.la,+el.dataset.lb);break;
+    case 'clr':clearResult(id);break;
+    case 'start':startDraw();break;
+    case 'draw':drawNext();break;
+    case 'drawall':while(!drawDone())placeNext();save();render();break;
+    case 'redraw':S.pools=[];S.queue=[];S.drawn=0;S.matches=[];S.koMade=false;lastDrawn=null;save();render();break;
+    case 'seed':{const t=team(id);t.seed=!t.seed;save();render();break}
+    case 'del':S.teams=S.teams.filter(t=>t.id!==id);save();render();break;
+    case 'sample':setTeams(SAMPLE,'het voorbeeld');break;
+    case 'clearteams':S.teams=[];save();render();break;
+    case 'addpaste':{const v=$('#paste').value.split(/\r?\n/).map(l=>l.split('\t')[0]);setTeams([...S.teams.map(t=>t.name),...v]);$('#paste').value='';break}
+    case 'board':{const m=eligible(+el.dataset.k)[0];if(m){put(m,+el.dataset.k);save();render()}break}
+    case 'play':{const m=get(id),k=m&&boardFor(m);if(m&&k){put(m,k);save();render()}break}
+    case 'ref':{const m=get(id);if(m){m.skip=[...(m.skip||[]),m.ref].filter(Boolean);let r=pickRef(m,m.skip);if(!r){m.skip=[m.ref].filter(Boolean);r=pickRef(m,m.skip)||m.ref}m.ref=r;save();render()}break}
+    case 'unb':{const m=get(id);if(m){m.board=null;m.ref=null;m.ord=Math.max(...S.matches.filter(x=>x.st===m.st).map(x=>x.ord))+0.5;save();render()}break}
+    case 'filter':filt=el.dataset.f;renderSchema();break;
+    case 'mkko':buildKO();break;
+    case 'reko':S.matches=S.matches.filter(m=>m.st==='P');S.koMade=false;save();render();location.hash='#knockout';break;
+    case 'beamer':{const on=document.body.classList.toggle('beamer');el.textContent=on?'Bediening':'Beamer';try{if(on&&!document.fullscreenElement)await document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(err){}break}
+    case 'copy':{const j=JSON.stringify(S);try{await navigator.clipboard.writeText(j);toast('Backup gekopieerd. Plak hem ergens veilig (mail, notitie).')}catch(err){const t=$('#ctxt');t.hidden=false;t.value=j;t.select();toast('Kopiëren lukte niet automatisch: kopieer de tekst hieronder.')}break}
+    case 'showrestore':$('#restore').hidden=!$('#restore').hidden;break;
+    case 'restore':{try{const d=JSON.parse($('#rtxt').value);if(!d||!Array.isArray(d.teams))throw 0;S=d;save();render();$('#restore').hidden=true;toast('Backup teruggezet')}catch(err){toast('Dat is geen geldige backup')}break}
+    case 'reset':{const o=G();S=fresh();S.sg.db=o.db;S.sg.form=o.form;S.sg.boards=o.boards;S.sg.hidden=[...o.hidden,...o.players.map(p=>p.key).filter(Boolean)];lastDrawn=null;save();render();location.hash='#opzet';break}
+    default:if(el.dataset.a.startsWith('s-'))singleAct(el.dataset.a,el,id);
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(/^sg/.test(t.id)){sgChange(t);return}
+  if(t.id==='file'&&t.files[0]){readFile(t.files[0]);t.value='';return}
+  if(t.dataset.tid){const tm=team(t.dataset.tid);if(tm){tm.name=t.value.trim()||tm.name;save();render(true)}return}
+  const map={sBoards:['boards',v=>Math.max(1,Math.min(24,+v||1))],sMin:['min',v=>Math.max(3,+v||12)],sPools:['pools',v=>+v],sKo:['ko',v=>+v],sLP:['legsPool',v=>+v],sLK:['legsKO',v=>+v],sLF:['legsFinal',v=>+v],sLV:['legsPlate',v=>+v],sLVF:['legsPlateFinal',v=>+v],sPlate:['plate',(v,el)=>el.checked],sAuto:['auto',(v,el)=>el.checked]};
+  if(t.id==='sName'){S.name=t.value.trim()||'Darttoernooi';save();render();return}
+  if(map[t.id]){const[k,f]=map[t.id];S.set[k]=f(t.value,t);
+    if(k==='legsPool')S.matches.forEach(m=>{if(m.st==='P'&&!m.done)m.best=S.set.legsPool});
+    if(/^legs(KO|Final|Plate)/.test(k))S.matches.forEach(m=>{if(m.st!=='P'&&!m.done)m.best=bestFor(m.st,m.r===m.R-1)});
+    if(k==='boards'||k==='auto')autoAssign();
+    save();render();}
+});
+addEventListener('hashchange',()=>{renderNav();scrollTo(0,0);if(location.hash==='#single'&&!sgLocked()&&dbBase())pullRegs();if(location.hash==='#loting')renderLoting()});
+addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue)return;
+  let d;try{d=JSON.parse(e.newValue)}catch(err){return}
+  if(d.sg&&sgLocked()&&d.sg.drawn===G().drawn+1&&d.sg.queue.join()===G().queue.join()&&$('#single').classList.contains('on')&&!sgAnim){const id=G().queue[G().drawn],pos=sgPos(G().drawn);sgAnim=true;roll($('#sgDrum'),G().queue.slice(G().drawn).map(pn),pn(id),()=>{sgAnim=false;const p=pl(id);$('#sgSub').textContent=`${p&&p.nick?'“'+p.nick+'” · ':''}→ partij ${Math.floor(pos/2)+1}`;S=d;sgLast=id;render()});return}
+  if(started()&&d.drawn===S.drawn+1&&d.queue.join()===S.queue.join()&&$('#loting').classList.contains('on')){
+    const id=S.queue[S.drawn];spin(id,L(S.drawn%S.pools.length),()=>{S=d;lastDrawn=id;render()});return}
+  if(d.drawn>S.drawn&&d.queue.length)lastDrawn=d.queue[d.drawn-1];
+  S=d;render();
+});
+const startApp=h=>{S=(h&&h.S)||load()||fresh();const v2=!!(S.set&&S.set.legsV2);S.set={...fresh().set,...S.set};S.sg={...freshSg(),...(S.sg||{})};if(!v2){Object.assign(S.set,{legsPool:3,legsKO:5,legsFinal:7,legsPlate:3,legsPlateFinal:5,legsV2:true});S.matches.forEach(m=>{if(!m.done)m.best=m.st==='P'?3:bestFor(m.st,m.r===m.R-1)})}S.matches.forEach(m=>{if(m.board&&m.ref===undefined)m.ref=pickRef(m)});
+  if(!location.hash)location.hash=S.matches.length?'#schema':S.teams.length?'#loting':'#opzet';render()};
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(startApp):startApp(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inschrijven singletoernooi</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c110e;--card:#151c18;--line:#28342d;--ink:#f2efe8;--dim:#9aa79f;--green:#1f8a52;--red:#e23b3b;--gold:#f0c53a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#1d6b43,#0c110e 60%) fixed;color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;min-height:100vh}
+main{max-width:480px;margin:auto;padding:28px 18px 60px}
+h1{font:800 clamp(38px,11vw,54px)/1 "Barlow Condensed",sans-serif;margin:14px 0 6px}
+.logo{width:56px;height:56px}
+p{color:var(--dim);margin:0 0 18px}
+form,.done{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600}
+label small{font-weight:400;color:var(--dim)}
+input{font:inherit;font-size:18px;color:var(--ink);background:#0f1512;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:52px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:700 20px Barlow,sans-serif;border:0;border-radius:10px;min-height:56px;background:var(--red);color:#fff;cursor:pointer}
+button.sec{background:#24302a;font-size:17px;min-height:48px}
+button:disabled{opacity:.5}
+.err{color:#ff8f8f;font-weight:600;min-height:1.2em;margin:0}
+.done b{font:800 40px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+.cnt{text-align:center;margin-top:16px;color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><circle cx="20" cy="20" r="15" fill="#e23b3b"/><circle cx="20" cy="20" r="12" fill="#f2efe8"/><circle cx="20" cy="20" r="8" fill="#1f8a52"/><circle cx="20" cy="20" r="5" fill="#f2efe8"/><circle cx="20" cy="20" r="2.4" fill="#e23b3b"/></svg>
+  <h1>Singletoernooi</h1>
+  <p>Schrijf je in. Na het dubbeltoernooi volgt de live loting.</p>
+  <form id="f" novalidate>
+    <label>Naam<input id="naam" maxlength="40" autocomplete="name" required></label>
+    <label>Bijnaam <small>zoals op de oche: “The Power”, “Mighty Mike”…</small><input id="bijnaam" maxlength="30" required></label>
+    <label>Hoogste finish die je verwacht te gooien <small>tussen 2 en 170</small><input id="finish" type="number" inputmode="numeric" min="2" max="170" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button id="go" type="submit">Inschrijven</button>
+  </form>
+  <div class="done" id="done" hidden>
+    <span>Je staat erop!</span>
+    <b id="dn"></b>
+    <span id="dk" class="nick"></span>
+    <button class="sec" id="again" type="button">Nog iemand inschrijven</button>
+  </div>
+  <div class="cnt" id="cnt"></div>
+</main>
+<script>
+{
+// Vul hier je Firebase Realtime Database-adres in (zonder / op het eind), hetzelfde als in index.html.
+const DB_URL='';
+const PATH='/darttoernooi/single';
+const $=s=>document.querySelector(s);
+const BOGEY=[159,162,163,165,166,168,169];
+async function count(){if(!DB_URL)return;try{const r=await fetch(DB_URL+PATH+'.json?shallow=true',{cache:'no-store'});const d=await r.json();const n=d?Object.keys(d).length:0;$('#cnt').textContent=n?`Al ${n} ${n===1?'speler':'spelers'} ingeschreven`:''}catch(e){}}
+function show(n,k){$('#f').hidden=true;$('#done').hidden=false;$('#dn').textContent=n;$('#dk').textContent=k?'“'+k+'”':''}
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#err');err.textContent='';
+  const naam=$('#naam').value.replace(/\s+/g,' ').trim(),bijnaam=$('#bijnaam').value.replace(/\s+/g,' ').trim(),fin=parseInt($('#finish').value,10);
+  if(!naam){err.textContent='Vul je naam in.';return}
+  if(!bijnaam){err.textContent='Vul een bijnaam in.';return}
+  if(!(fin>=2&&fin<=170)){err.textContent='Kies een finish tussen 2 en 170.';return}
+  if(BOGEY.includes(fin)){err.textContent=`${fin} kun je niet uitgooien. Kies een andere finish.`;return}
+  if(!DB_URL){err.textContent='Het formulier is nog niet gekoppeld. Meld je bij de organisatie.';return}
+  $('#go').disabled=true;$('#go').textContent='Even geduld…';
+  try{
+    const r=await fetch(DB_URL+PATH+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naam,bijnaam,finish:fin,t:{'.sv':'timestamp'}})});
+    if(!r.ok)throw 0;
+    try{localStorage.setItem('dart-single-ik',JSON.stringify({naam,bijnaam}))}catch(x){}
+    show(naam,bijnaam);count();
+  }catch(x){err.textContent='Inschrijven lukte niet. Probeer het nog eens of meld je bij de organisatie.'}
+  $('#go').disabled=false;$('#go').textContent='Inschrijven';
+});
+$('#again').addEventListener('click',()=>{$('#f').reset();$('#f').hidden=false;$('#done').hidden=true;$('#naam').focus()});
+try{const me=JSON.parse(localStorage.getItem('dart-single-ik')||'null');if(me)show(me.naam,me.bijnaam)}catch(e){}
+count();
+}
+</script>
+</body>
+</html>

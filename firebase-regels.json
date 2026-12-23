@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "darttoernooi": {
+      "single": {
+        ".read": true,
+        "$id": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['naam','bijnaam','finish']) && newData.child('naam').isString() && newData.child('naam').val().length > 0 && newData.child('naam').val().length <= 40 && newData.child('bijnaam').isString() && newData.child('bijnaam').val().length <= 30 && newData.child('finish').isNumber() && newData.child('finish').val() >= 2 && newData.child('finish').val() <= 170"
+        }
+      }
+    }
+  }
+}
