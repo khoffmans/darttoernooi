@@ -251,6 +251,22 @@ details summary{cursor:pointer;color:var(--dim);padding:8px 0;min-height:44px;di
 #scherm .pools{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 #scherm table{font-size:15px}
 #scherm .vs{display:inline}
+#scherm .ctl{display:none!important}
+#sTitle{font-size:20px;color:var(--dim);font-family:Barlow,sans-serif;font-weight:600}
+#scherm .p32 td{padding:4px 5px}
+#scherm .schbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#scherm .schbar h3{font-size:clamp(30px,3.4vw,48px);margin:0}
+.dots{display:flex;gap:10px;align-items:center}
+.dot{width:16px;height:16px;min-height:0;padding:0;border-radius:50%;background:#2e3d35}.dot.on{background:var(--gold)}
+#schSec{min-height:36px;padding:4px 8px;font-size:14px}
+.schbarp{height:5px;background:#1a231e;border-radius:3px;margin:10px 0 18px;overflow:hidden}.schbarp i{display:block;height:100%;width:0;background:var(--green);transition:width .5s linear}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:4px 32px}
+.rr{display:grid;grid-template-columns:150px minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid #1f2a24;font:600 21px/1.2 Barlow,sans-serif}
+.rr span:nth-child(2){text-align:right}.rr b{font:800 28px "Barlow Condensed",sans-serif;min-width:3ch;text-align:center}.rr .w{color:var(--gold)}
+@media(max-width:640px){.rr{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:16px}.rr .lbl{grid-column:1/-1}}
+.p32{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media(max-width:900px){.p32{grid-template-columns:1fr}}
+#scherm .p32 table{font-size:18px}#scherm .p32 .pc h4{font-size:30px}
+.queue.big li{font-size:21px}.sq{margin-top:18px}
 </style>
 <style>
 #sgDrum{font:800 clamp(34px,5.5vw,68px)/1.05 "Barlow Condensed",sans-serif;min-height:2.2em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
@@ -439,7 +455,7 @@ function setResult(id,la,lb){
   if(m.st==='P'&&S.koMade){toast('De knock-out is al gemaakt. Poule-uitslagen liggen vast.');return}
   const n=nextOf(m),w=la>lb?m.a:m.b;
   if(n&&(n.done||n.board)&&n[slotOf(m)]!==w){toast('De volgende ronde loopt al met de andere winnaar. Wis eerst die uitslag.');return}
-  m.la=la;m.lb=lb;m.done=true;const b=m.board;m.board=null;
+  m.la=la;m.lb=lb;m.done=true;m.at=Date.now();const b=m.board;m.board=null;
   if(m.st!=='P')advance(m);
   autoAssign(b);save();render();
 }
@@ -642,18 +658,47 @@ function renderKO(){
   box.innerHTML=champs()+`<h3>Winnaarsronde</h3>${bracketHTML('K')}${S.matches.some(m=>m.st==='L')?`<h3 style="margin-top:20px">Verliezersronde</h3>${bracketHTML('L')}`:''}<div class="row ctl" style="margin-top:16px"><button data-a="reko" data-c>Knock-out opnieuw maken</button><span class="note">Wist alle knock-outuitslagen en zet de poule-uitslagen weer open.</span></div>`;
 }
 
-function renderScherm(){
-  if(G().go&&G().matches.length){$('#sTitle').textContent=S.name+' · single';$('#sBody').innerHTML=sScherm();return}
-  $('#sTitle').textContent=S.name;
-  const B=+S.set.boards,on=[...Array(B)].map((_,i)=>S.matches.find(m=>m.board===i+1)).map((m,i)=>m?`<div class="bd"><div class="bh"><b>Bord ${i+1}</b><span class="lbl">${esc(label(m))}</span></div>${mrow(m,true).replace(/<span class="rb ctl">[\s\S]*?<\/span><\/span>/,'</span>')}${refLine(m)}</div>`:'').join('');
-  const q=S.matches.filter(m=>!m.done&&!m.board&&m.a&&m.b).sort((x,y)=>x.ord-y.ord).slice(0,6);
-  let right='';
-  if(S.koMade)right=champs()+`<h3>Winnaarsronde</h3>${bracketHTML('K')}${S.matches.some(m=>m.st==='L')?`<h3>Verliezersronde</h3>${bracketHTML('L')}`:''}`;
-  else if(drawDone()){const qual=qualSet();right=`<div class="pools">${S.pools.map((p,pi)=>`<div class="pc"><h4>Poule ${p.n}</h4>${poolTable(pi,qual)}</div>`).join('')}</div>`}
-  else if(started())right=`<div class="pools">${S.pools.map(p=>`<div class="pc"><h4>Poule ${p.n}</h4><ol>${p.t.map(id=>`<li class="${id===lastDrawn?'new':''}">${esc(nm(id))}</li>`).join('')}</ol></div>`).join('')}</div>`;
-  $('#sBody').innerHTML=S.matches.length?`<div class="sg"><div><h3>Nu op de borden</h3><div class="sb">${on||'<p class="dim">Alle borden vrij</p>'}</div><h3 style="margin-top:18px">Straks</h3><ol class="queue">${q.map(m=>`<li><b>${esc(nm(m.a))}</b> – <b>${esc(nm(m.b))}</b> <span class="lbl">${esc(label(m))}</span></li>`).join('')||'<li class="dim">–</li>'}</ol></div><div>${right}</div></div>`:(right||'<p class="dim">Hier komt het live overzicht voor op de beamer zodra de loting begint.</p>');
-  $('#sBody').insertAdjacentHTML('beforeend',sQrBlock());
+let schSlide=0,schPause=false,schSec=30,schStart=Date.now();
+try{schSec=+localStorage.getItem('dt-rot2')||30}catch(e){}
+function schResults(list,nmF,lbF){
+  const done=list.filter(m=>m.done&&!m.bye).sort((a,b)=>(b.at||0)-(a.at||0)||b.ord-a.ord).slice(0,20);
+  return done.length?`<div class="res">${done.map(m=>{const wa=m.la>m.lb;return `<div class="rr"><span class="lbl">${esc(lbF(m))}</span><span class="${wa?'w':''}">${esc(nmF(m.a))}</span><b>${m.la}–${m.lb}</b><span class="${wa?'':'w'}">${esc(nmF(m.b))}</span></div>`}).join('')}</div>`:'<p class="dim" style="font-size:22px">Nog geen uitslagen.</p>';
 }
+function schSlides(){
+  const sl=[];
+  if(G().go&&G().matches.length){
+    sl.push({t:'Nu op de borden',h:sChamp()+`<div class="sb">${sBoardsHTML(true)||'<p class="dim">Alle borden vrij</p>'}</div><h3 class="sq">Straks</h3><ol class="queue big">${sQueueHTML()}</ol>`});
+    sl.push({t:'Laatste uitslagen',h:schResults(G().matches,pn,sRN)});
+    sl.push({t:'Bracket',h:sBracketHTML(true)});
+    return sl;
+  }
+  if(!S.matches.length)return sl;
+  const B=+S.set.boards,on=[...Array(B)].map((_,i)=>S.matches.find(m=>m.board===i+1)).map((m,i)=>m?`<div class="bd"><div class="bh"><b>Bord ${i+1}</b><span class="lbl">${esc(label(m))}</span></div>${mrow(m,true)}${refLine(m)}</div>`:'').join('');
+  const q=S.matches.filter(m=>!m.done&&!m.board&&m.a&&m.b).sort((x,y)=>x.ord-y.ord).slice(0,6);
+  sl.push({t:'Nu op de borden',h:champs()+`<div class="sb">${on||'<p class="dim">Alle borden vrij</p>'}</div><h3 class="sq">Straks</h3><ol class="queue big">${q.map(m=>`<li><b>${esc(nm(m.a))}</b> – <b>${esc(nm(m.b))}</b> <span class="lbl">${esc(label(m))}</span></li>`).join('')||'<li class="dim">–</li>'}</ol>`+sQrBlock()});
+  sl.push({t:'Laatste uitslagen',h:schResults(S.matches,nm,label)});
+  if(S.koMade){sl.push({t:'Winnaarsronde',h:bracketHTML('K')});if(S.matches.some(m=>m.st==='L'))sl.push({t:'Verliezersronde',h:bracketHTML('L')})}
+  else{const qual=qualSet(),P=S.pools.length;for(let i=0;i<P;i+=6)sl.push({t:'Poulestand'+(P>6?` (${i/6+1}/${Math.ceil(P/6)})`:''),h:`<p class="legend"><i></i> = gaat voorlopig door naar de winnaarsronde</p><div class="p32">${S.pools.slice(i,i+6).map((p,j)=>`<div class="pc"><h4>Poule ${p.n}</h4>${poolTable(i+j,qual)}</div>`).join('')}</div>`})}
+  return sl;
+}
+function renderScherm(){
+  const single=G().go&&G().matches.length;
+  $('#sTitle').textContent=S.name+(single?' · single':'');
+  const sl=schSlides();
+  if(!sl.length){
+    const right=started()?`<div class="pools">${S.pools.map(p=>`<div class="pc"><h4>Poule ${p.n}</h4><ol>${p.t.map(id=>`<li class="${id===lastDrawn?'new':''}">${esc(nm(id))}</li>`).join('')}</ol></div>`).join('')}</div>`:'';
+    $('#sBody').innerHTML=(right||'<p class="dim">Hier komt het live overzicht voor op de beamer zodra de loting begint.</p>')+sQrBlock();return;
+  }
+  schSlide%=sl.length;const s=sl[schSlide];
+  $('#sBody').innerHTML=`<div class="schbar"><h3>${esc(s.t)}</h3><div class="dots">${sl.map((x,i)=>`<button class="dot${i===schSlide?' on':''}" data-a="sch-go" data-i="${i}" aria-label="${esc(x.t)}" title="${esc(x.t)}"></button>`).join('')}<button class="lk" data-a="sch-pause">${schPause?'▶ verder':'❚❚ pauze'}</button><select id="schSec" aria-label="Wisseltijd per scherm">${[8,10,15,20,30,45,60].map(v=>`<option value="${v}"${v===schSec?' selected':''}>${v} sec</option>`).join('')}</select></div></div><div class="schbarp"><i id="schProg"></i></div><div class="slide">${s.h}</div>`;
+  schTick();
+}
+function schTick(){const i=$('#schProg');if(i)i.style.width=Math.min(100,(Date.now()-schStart)/(schSec*10))+'%'}
+setInterval(()=>{
+  if(!S||location.hash!=='#scherm')return;
+  if(schPause){schStart=Date.now()-1;return}
+  if(Date.now()-schStart>=schSec*1000){schStart=Date.now();schSlide++;renderScherm()}else schTick();
+},500);
 
 /* ================= SINGLETOERNOOI ================= */
 // Vul hier je Firebase Realtime Database-adres in (zonder / op het eind). Hetzelfde adres staat in inschrijven.html.
@@ -732,7 +777,7 @@ function sAdv(m){const n=sNext(m);if(n)n[sSlot(m)]=sWin(m)}
 function sRes(id,la,lb){
   const m=sGet(id);if(!m)return;const n=sNext(m),w=la>lb?m.a:m.b;
   if(n&&(n.done||n.board)&&n[sSlot(m)]!==w){toast('De volgende ronde loopt al met de andere winnaar. Wis eerst die uitslag.');return}
-  m.la=la;m.lb=lb;m.done=true;const b=m.board;m.board=null;sAdv(m);sAuto(b);save();render();
+  m.la=la;m.lb=lb;m.done=true;m.at=Date.now();const b=m.board;m.board=null;sAdv(m);sAuto(b);save();render();
 }
 function sClr(id){
   const m=sGet(id);if(!m)return;const n=sNext(m);
@@ -958,12 +1003,14 @@ document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
   if(el.hasAttribute('data-c')&&!el.dataset.armed){const t=el.textContent;el.dataset.armed=1;el.textContent='Zeker? Klik nogmaals';setTimeout(()=>{if(el.isConnected){delete el.dataset.armed;el.textContent=t}},3500);return}
   const id=el.dataset.id;
-  if(!canEdit()&&!['beamer','showlogin','hidelogin','logout','s-qrbig','s-qrclose','filter'].includes(el.dataset.a)){toast('Log in om te bedienen');return}
+  if(!canEdit()&&!['beamer','showlogin','hidelogin','logout','s-qrbig','s-qrclose','filter','sch-go','sch-pause'].includes(el.dataset.a)){toast('Log in om te bedienen');return}
   switch(el.dataset.a){
     case 'showlogin':$('#loginBox').classList.add('on');$('#lgErr').textContent='';setTimeout(()=>$('#lgPw').focus(),50);break;
     case 'hidelogin':$('#loginBox').classList.remove('on');break;
     case 'logout':fb&&fb.auth().signOut();toast('Uitgelogd');break;
     case 'fbb-list':listBackups();break;
+    case 'sch-go':schSlide=+el.dataset.i;schStart=Date.now();renderScherm();break;
+    case 'sch-pause':schPause=!schPause;renderScherm();break;
     case 'fbb-restore':restoreBackup(el.dataset.k);break;
     case 'res':setResult(id,+el.dataset.la,+el.dataset.lb);break;
     case 'clr':clearResult(id);break;
@@ -994,6 +1041,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(/^lg/.test(t.id))return;
+  if(t.id==='schSec'){schSec=+t.value||30;try{localStorage.setItem('dt-rot2',schSec)}catch(e){}schStart=Date.now();renderScherm();return}
   if(!canEdit()){toast('Log in om te bedienen');render();return}
   if(/^sg/.test(t.id)){sgChange(t);return}
   if(t.id==='file'&&t.files[0]){readFile(t.files[0]);t.value='';return}
