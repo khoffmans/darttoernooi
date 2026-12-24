@@ -43,14 +43,17 @@ h3{font-size:24px;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#1a1405;font-weight:700;padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw}
 #toast.on{opacity:1}
-body.beamer .ctl{display:none!important}
+body.beamer .ctl,body.viewer .ctl{display:none!important}
+#loginBox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px}#loginBox.on{display:flex}
+#loginBox form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:12px;width:min(100%,360px)}
+#loginBox label{display:grid;gap:4px;font-size:14px;color:var(--dim)}#lgErr{color:#ff8f8f;margin:0;min-height:1.2em}
 body.beamer{font-size:19px}
 </style>
 <header>
   <div class="hd">
     <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><circle cx="20" cy="20" r="15" fill="#e23b3b"/><circle cx="20" cy="20" r="12" fill="#f2efe8"/><circle cx="20" cy="20" r="8" fill="#1f8a52"/><circle cx="20" cy="20" r="5" fill="#f2efe8"/><circle cx="20" cy="20" r="2.4" fill="#e23b3b"/></svg>
     <h1 id="tname" class="cond">Darttoernooi</h1>
-    <button id="bBeamer" data-a="beamer">Beamer</button>
+    <span id="syncSt" class="lbl" hidden></span><button id="bLogin" data-a="showlogin" hidden>Inloggen</button><button id="bBeamer" data-a="beamer">Beamer</button>
   </div>
   <nav id="nav">
     <a href="#opzet">1 Opzet</a><a href="#loting">2 Loting</a><a href="#schema">3 Borden &amp; schema</a><a href="#poules">4 Poules</a><a href="#knockout">5 Knock-out</a><a href="#single">6 Single</a><a href="#scherm">Scherm</a>
@@ -119,7 +122,8 @@ textarea{width:100%;min-height:110px}
       </div>
       <div class="card ctl">
         <h3>Opslaan</h3>
-        <p class="note">Alles wordt bewaard in deze browser, ook na verversen. Open je dit toernooi in een tweede venster (bijv. op de beamer, tab “Scherm”), dan loopt dat live mee. Maak tussendoor een backup voor de zekerheid.</p>
+        <p class="note">Op de live site staat alles online: wie inlogt (Bas, Dennis of Kevin) bedient, iedereen anders kijkt live mee. Elke 5 minuten gaat er automatisch een backup naar Firebase. Daarnaast bewaart deze browser een eigen kopie.</p>
+        <div class="row" style="margin-bottom:8px"><button data-a="fbb-list">Online backups tonen</button><span class="note" id="fbbSt"></span></div><div id="fbbList" class="note" style="margin-bottom:10px"></div>
         <div class="row"><button data-a="copy">Kopieer backup</button><button data-a="showrestore">Backup terugzetten</button><button data-a="reset" data-c>Nieuw toernooi</button></div>
         <div id="restore" hidden style="margin-top:10px"><textarea id="rtxt" placeholder="Plak hier de backup"></textarea><button data-a="restore" class="go" style="margin-top:6px">Terugzetten</button></div>
         <textarea id="ctxt" hidden readonly style="margin-top:10px"></textarea>
@@ -318,10 +322,14 @@ details summary{cursor:pointer;color:var(--dim);padding:8px 0;min-height:44px;di
 </section>
 </main>
 <div id="toast" role="status"></div>
+<div id="loginBox" role="dialog" aria-label="Inloggen"><form id="lgForm"><h3>Inloggen voor de bediening</h3><label>Naam<select id="lgName"><option>Bas</option><option>Dennis</option><option>Kevin</option></select></label><label>Wachtwoord<input id="lgPw" type="password" inputmode="numeric" autocomplete="current-password"></label><p id="lgErr"></p><div class="row"><button class="pri" id="lgGo" type="submit">Inloggen</button><button type="button" data-a="hidelogin">Annuleren</button></div></form></div>
 <div id="qrBig" data-a="s-qrclose" role="dialog" aria-label="QR-code inschrijven"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 {
 const KEY='darttoernooi-v1';
@@ -336,7 +344,7 @@ const fresh=()=>({v:1,name:'Darttoernooi',teams:[],set:{boards:4,pools:0,ko:0,le
 let S, filt='open', lastDrawn=null, anim=false;
 
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushState()}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)}
 const team=id=>S.teams.find(t=>t.id===id);
 const nm=id=>team(id)?.name??'?';
@@ -678,7 +686,7 @@ async function pullRegs(manual){
   }catch(e){sgStatus='Ophalen lukt hier niet. Dit werkt op je eigen site (GitHub) met het Firebase-adres ingevuld.'}
   renderSingle();renderScherm();
 }
-setInterval(()=>{if(S&&!sgLocked()&&dbBase()&&document.hasFocus()&&/^#(single|scherm)$/.test(location.hash))pullRegs()},10000);
+setInterval(()=>{if(S&&canEdit()&&!sgLocked()&&dbBase()&&document.hasFocus()&&/^#(single|scherm)$/.test(location.hash))pullRegs()},10000);
 
 function qrSvg(url){
   if(!url||!window.qrcode)return '';
@@ -849,6 +857,100 @@ function sgChange(t){const g=G();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['sgN','sgK','sgF'].includes(e.target.id)){e.preventDefault();singleAct('s-add')}});
 
+/* ================= LIVE SYNC, INLOGGEN, BACKUPS ================= */
+const FB_CONFIG={apiKey:'AIzaSyBCTMS5586V7UMfJtziexp6yuJwAe-RcXM',authDomain:'darttoernooi.firebaseapp.com',databaseURL:'https://darttoernooi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'darttoernooi',appId:'1:471770758530:web:6da246e1dba3b8f466639b'};
+const EDITORS=['Bas','Dennis','Kevin'];
+const emailOf=n=>n.toLowerCase()+'@darttoernooi.web.app';
+let fb=null,fbUser=null,liveRef=null,synced=null,fbOnline=false,lastBackup='';
+const canEdit=()=>!fb||!!fbUser;
+function normState(d){d.set={...fresh().set,...(d.set||{})};d.sg={...freshSg(),...(d.sg||{})};
+  d.teams=d.teams||[];d.pools=(d.pools||[]).map(p=>({...p,t:p.t||[]}));d.queue=d.queue||[];d.matches=d.matches||[];
+  d.sg.players=d.sg.players||[];d.sg.hidden=d.sg.hidden||[];d.sg.queue=d.sg.queue||[];d.sg.slots=d.sg.slots||[];d.sg.matches=d.sg.matches||[];return d}
+function packState(){
+  const core=JSON.stringify({...S,matches:undefined,sg:{...S.sg,matches:undefined}}),m={},s={};
+  S.matches.forEach(x=>m[x.id]=JSON.stringify(x));S.sg.matches.forEach(x=>s[x.id]=JSON.stringify(x));
+  return{core,m,s};
+}
+function unpack(v){const d=JSON.parse(v.core);const srt=(a,b)=>a.ord-b.ord;
+  d.matches=Object.values(v.m||{}).map(x=>JSON.parse(x)).sort(srt);d.sg=d.sg||{};d.sg.matches=Object.values(v.s||{}).map(x=>JSON.parse(x)).sort(srt);return normState(d)}
+function pushState(full){
+  if(!fb||!fbUser||!liveRef||!S)return;
+  const p=packState();
+  if(full||!synced){liveRef.set({core:p.core,m:p.m,s:p.s});synced=p;return}
+  const u={};
+  if(p.core!==synced.core)u.core=p.core;
+  for(const k of['m','s']){for(const id in p[k])if(p[k][id]!==synced[k][id])u[k+'/'+id]=p[k][id];for(const id in synced[k])if(!(id in p[k]))u[k+'/'+id]=null}
+  synced=p;if(Object.keys(u).length)liveRef.update(u).catch(e=>toast('Opslaan online mislukt: '+(e.code||e.message)));
+}
+function applyRemote(d){
+  if(d.sg&&S.sg&&sgLocked()&&d.sg.drawn===G().drawn+1&&d.sg.queue.join()===G().queue.join()&&$('#single').classList.contains('on')&&!sgAnim){
+    const id=G().queue[G().drawn],pos=sgPos(G().drawn);sgAnim=true;
+    roll($('#sgDrum'),G().queue.slice(G().drawn).map(pn),pn(id),()=>{sgAnim=false;const p=pl(id);$('#sgSub').textContent=`${p&&p.nick?'“'+p.nick+'” · ':''}→ partij ${Math.floor(pos/2)+1}`;S=d;sgLast=id;cacheLocal();render()});return}
+  if(started()&&d.drawn===S.drawn+1&&d.queue.join()===S.queue.join()&&$('#loting').classList.contains('on')&&!anim){
+    const id=S.queue[S.drawn];spin(id,L(S.drawn%S.pools.length),()=>{S=d;lastDrawn=id;cacheLocal();render()});return}
+  if(d.drawn>S.drawn&&d.queue.length)lastDrawn=d.queue[d.drawn-1];
+  S=d;cacheLocal();render();
+}
+function cacheLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function renderLogin(){
+  const b=$('#bLogin'),st=$('#syncSt');if(!b)return;
+  b.hidden=!fb;st.hidden=!fb;
+  document.body.classList.toggle('viewer',!!fb&&!fbUser);
+  if(!fb)return;
+  const nm=fbUser?EDITORS.find(n=>emailOf(n)===fbUser.email)||fbUser.email:'';
+  b.textContent=fbUser?`${nm} · uitloggen`:'Inloggen';b.dataset.a=fbUser?'logout':'showlogin';
+  st.textContent=fbOnline?(fbUser?'● live':'● live · alleen kijken'):'○ offline';st.style.color=fbOnline?'var(--green)':'var(--red)';
+}
+async function doLogin(){
+  const n=$('#lgName').value,pw=$('#lgPw').value,err=$('#lgErr');err.textContent='';
+  if(!EDITORS.includes(n)||!pw){err.textContent='Kies je naam en vul je wachtwoord in.';return}
+  const em=emailOf(n),p='darts-'+pw,au=fb.auth();
+  $('#lgGo').disabled=true;
+  try{await au.signInWithEmailAndPassword(em,p)}
+  catch(e){
+    if(/invalid-credential|user-not-found|invalid-login-credentials/.test(e.code||'')){
+      try{await au.createUserWithEmailAndPassword(em,p)}
+      catch(e2){err.textContent=e2.code==='auth/email-already-in-use'?'Wachtwoord klopt niet.':'Inloggen lukt niet ('+(e2.code||e2.message)+')';$('#lgGo').disabled=false;return}
+    }else{err.textContent=/wrong-password/.test(e.code)?'Wachtwoord klopt niet.':'Inloggen lukt niet ('+(e.code||e.message)+')';$('#lgGo').disabled=false;return}
+  }
+  $('#lgGo').disabled=false;$('#lgPw').value='';$('#loginBox').classList.remove('on');toast('Ingelogd als '+n);
+}
+function backupNow(){
+  if(!fb||!fbUser||!S)return;const j=JSON.stringify(S);if(j===lastBackup)return;lastBackup=j;
+  const d=new Date(),z=x=>String(x).padStart(2,'0');
+  const k=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`;
+  fb.database().ref('darttoernooi/backups/'+k).set(j).then(()=>{const e=$('#fbbSt');if(e)e.textContent='Laatste online backup: '+k.replace('_',' om ').replace(/-(\d\d)$/,':$1')}).catch(()=>{});
+}
+setInterval(backupNow,5*60*1000);
+async function listBackups(){
+  const box=$('#fbbList');if(!fb||!fbUser){box.textContent='Log in om de online backups te zien.';return}
+  box.textContent='Laden…';
+  try{const snap=await fb.database().ref('darttoernooi/backups').orderByKey().limitToLast(15).once('value');const ks=Object.keys(snap.val()||{}).reverse();
+    box.innerHTML=ks.length?ks.map(k=>`<button data-a="fbb-restore" data-k="${esc(k)}" data-c style="margin:3px">${esc(k.replace('_',' ').replace(/-(\d\d)$/,':$1'))}</button>`).join(''):'Nog geen online backups.'}
+  catch(e){box.textContent='Backups ophalen lukt niet.'}
+}
+async function restoreBackup(k){
+  try{const snap=await fb.database().ref('darttoernooi/backups/'+k).once('value');const d=normState(JSON.parse(snap.val()));S=d;cacheLocal();pushState(true);render();toast('Backup van '+k+' teruggezet')}
+  catch(e){toast('Terugzetten lukt niet')}
+}
+function initFirebase(){
+  if(!window.firebase||!firebase.initializeApp)return;
+  try{fb=firebase.initializeApp(FB_CONFIG)}catch(e){fb=null;return}
+  liveRef=fb.database().ref('darttoernooi/live');
+  fb.database().ref('.info/connected').on('value',s=>{fbOnline=!!s.val();renderLogin()});
+  let remoteEmpty=false;
+  fb.auth().onAuthStateChanged(u=>{fbUser=u;renderLogin();render();if(u){if(remoteEmpty&&(S.teams.length||S.sg.players.length))pushState(true);setTimeout(backupNow,3000)}});
+  liveRef.on('value',snap=>{const v=snap.val();
+    if(!v||!v.core){remoteEmpty=true;synced=null;if(fbUser&&(S.teams.length||S.sg.players.length))pushState(true);return}
+    remoteEmpty=false;synced={core:v.core,m:{...(v.m||{})},s:{...(v.s||{})}};
+    let d;try{d=unpack(v)}catch(e){return}
+    const p=packState(),same=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>a[k]===b[k])};
+    if(p.core===v.core&&same(p.m,v.m||{})&&same(p.s,v.s||{}))return;
+    applyRemote(d);
+  });
+  renderLogin();
+}
+
 function render(skipList){renderNav();renderOpzet(skipList);renderLoting();renderSchema();renderPoules();renderKO();renderSingle();renderScherm()}
 
 /* ---------- events ---------- */
@@ -856,7 +958,13 @@ document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
   if(el.hasAttribute('data-c')&&!el.dataset.armed){const t=el.textContent;el.dataset.armed=1;el.textContent='Zeker? Klik nogmaals';setTimeout(()=>{if(el.isConnected){delete el.dataset.armed;el.textContent=t}},3500);return}
   const id=el.dataset.id;
+  if(!canEdit()&&!['beamer','showlogin','hidelogin','logout','s-qrbig','s-qrclose','filter'].includes(el.dataset.a)){toast('Log in om te bedienen');return}
   switch(el.dataset.a){
+    case 'showlogin':$('#loginBox').classList.add('on');$('#lgErr').textContent='';setTimeout(()=>$('#lgPw').focus(),50);break;
+    case 'hidelogin':$('#loginBox').classList.remove('on');break;
+    case 'logout':fb&&fb.auth().signOut();toast('Uitgelogd');break;
+    case 'fbb-list':listBackups();break;
+    case 'fbb-restore':restoreBackup(el.dataset.k);break;
     case 'res':setResult(id,+el.dataset.la,+el.dataset.lb);break;
     case 'clr':clearResult(id);break;
     case 'start':startDraw();break;
@@ -885,6 +993,8 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(/^lg/.test(t.id))return;
+  if(!canEdit()){toast('Log in om te bedienen');render();return}
   if(/^sg/.test(t.id)){sgChange(t);return}
   if(t.id==='file'&&t.files[0]){readFile(t.files[0]);t.value='';return}
   if(t.dataset.tid){const tm=team(t.dataset.tid);if(tm){tm.name=t.value.trim()||tm.name;save();render(true)}return}
@@ -898,7 +1008,7 @@ document.addEventListener('change',e=>{
 });
 addEventListener('hashchange',()=>{renderNav();scrollTo(0,0);if(location.hash==='#single'&&!sgLocked()&&dbBase())pullRegs();if(location.hash==='#loting')renderLoting()});
 addEventListener('storage',e=>{
-  if(e.key!==KEY||!e.newValue)return;
+  if(fb||e.key!==KEY||!e.newValue)return;
   let d;try{d=JSON.parse(e.newValue)}catch(err){return}
   if(d.sg&&sgLocked()&&d.sg.drawn===G().drawn+1&&d.sg.queue.join()===G().queue.join()&&$('#single').classList.contains('on')&&!sgAnim){const id=G().queue[G().drawn],pos=sgPos(G().drawn);sgAnim=true;roll($('#sgDrum'),G().queue.slice(G().drawn).map(pn),pn(id),()=>{sgAnim=false;const p=pl(id);$('#sgSub').textContent=`${p&&p.nick?'“'+p.nick+'” · ':''}→ partij ${Math.floor(pos/2)+1}`;S=d;sgLast=id;render()});return}
   if(started()&&d.drawn===S.drawn+1&&d.queue.join()===S.queue.join()&&$('#loting').classList.contains('on')){
@@ -906,8 +1016,9 @@ addEventListener('storage',e=>{
   if(d.drawn>S.drawn&&d.queue.length)lastDrawn=d.queue[d.drawn-1];
   S=d;render();
 });
+document.addEventListener('submit',e=>{if(e.target.id==='lgForm'){e.preventDefault();doLogin()}});
 const startApp=h=>{S=(h&&h.S)||load()||fresh();const v2=!!(S.set&&S.set.legsV2);S.set={...fresh().set,...S.set};S.sg={...freshSg(),...(S.sg||{})};if(!v2){Object.assign(S.set,{legsPool:3,legsKO:5,legsFinal:7,legsPlate:3,legsPlateFinal:5,legsV2:true});S.matches.forEach(m=>{if(!m.done)m.best=m.st==='P'?3:bestFor(m.st,m.r===m.R-1)})}S.matches.forEach(m=>{if(m.board&&m.ref===undefined)m.ref=pickRef(m)});
-  if(!location.hash)location.hash=S.matches.length?'#schema':S.teams.length?'#loting':'#opzet';render()};
+  if(!location.hash)location.hash=S.matches.length?'#schema':S.teams.length?'#loting':'#opzet';render();initFirebase()};
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(startApp):startApp(window.claude?.hot?.data??{});
 }
