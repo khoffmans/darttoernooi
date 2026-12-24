@@ -56,7 +56,7 @@ body.beamer{font-size:19px}
     <span id="syncSt" class="lbl" hidden></span><button id="bLogin" data-a="showlogin" hidden>Inloggen</button><button id="bBeamer" data-a="beamer">Beamer</button>
   </div>
   <nav id="nav">
-    <a href="#opzet">1 Opzet</a><a href="#loting">2 Loting</a><a href="#schema">3 Borden &amp; schema</a><a href="#poules">4 Poules</a><a href="#knockout">5 Knock-out</a><a href="#single">6 Single</a><a href="#scherm">Scherm</a>
+    <a href="#opzet">1 Opzet</a><a href="#loting">2 Loting</a><a href="#schema">3 Borden &amp; schema</a><a href="#poules">4 Poules</a><a href="#knockout">5 Knock-out</a><a href="#single">6 Single</a><a href="#live">Live</a><a href="#scherm">Scherm</a>
   </nav>
 </header>
 <main>
@@ -68,7 +68,8 @@ body.beamer{font-size:19px}
 .step.r{background:#4a1a1a}
 .arrow{align-self:center;color:var(--dim);font-size:22px}
 .tl{display:grid;gap:6px;max-height:520px;overflow:auto;padding-right:4px}
-.ti{display:grid;grid-template-columns:30px minmax(0,1fr) 44px 44px;gap:6px;align-items:center}
+.ti{display:grid;grid-template-columns:30px minmax(0,1fr) 44px 44px 104px;gap:6px;align-items:center}
+.here{padding:0 8px;font-size:14px}.here.on{background:var(--green);color:#fff}.ti.in input{border-color:var(--green)}
 .ti input{width:100%}
 .ti .n{color:var(--dim);text-align:right;font-size:14px}
 .star{padding:0;color:var(--dim);font-size:20px}.star.on{color:var(--gold);background:#3a3010}
@@ -252,6 +253,11 @@ details summary{cursor:pointer;color:var(--dim);padding:8px 0;min-height:44px;di
 #scherm table{font-size:15px}
 #scherm .vs{display:inline}
 #scherm .ctl{display:none!important}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-top:16px}
+.tg{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 16px;font:700 24px/1.15 "Barlow Condensed",sans-serif;color:#8d978f;transition:all .3s}
+.tg.in{background:var(--green2);border-color:var(--green);color:var(--ink)}
+.tg.in::before{content:'✓ ';color:var(--gold)}
+.cnt2{font-size:22px;color:var(--dim)}.cnt2 b{font:800 44px "Barlow Condensed",sans-serif;color:var(--gold)}
 #sTitle{font-size:20px;color:var(--dim);font-family:Barlow,sans-serif;font-weight:600}
 #scherm .p32 td{padding:4px 5px}
 #scherm .schbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -332,6 +338,65 @@ details summary{cursor:pointer;color:var(--dim);padding:8px 0;min-height:44px;di
   <div id="sgPlay" hidden></div>
 </section>
 
+<style>
+.lvhead{display:flex;justify-content:space-between;color:var(--dim);font-weight:600;margin-bottom:8px}
+.lvboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.lvp{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px;text-align:center}
+.lvp.act{border-color:var(--gold);box-shadow:0 0 0 4px rgba(240,197,58,.15)}
+.lvp.win{border-color:var(--green)}
+.lvn{font:800 clamp(24px,3.4vw,44px)/1.05 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.lvlegs{display:flex;justify-content:center;align-items:baseline;gap:8px}.lvlegs b{font:800 clamp(36px,5vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+.lvrem{font:800 clamp(72px,13vw,200px)/.95 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.lvp:not(.act) .lvrem{color:#c9c6bf}
+.lvdarts{display:flex;justify-content:center;gap:8px}.lvdarts span{min-width:70px;min-height:46px;border:1px solid var(--line);border-radius:8px;font:700 26px/44px "Barlow Condensed",sans-serif;background:#0f1512}
+.lvco{color:var(--gold);font-weight:700;font-size:clamp(16px,1.8vw,24px);min-height:1.4em}
+.lvst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.lvst b{display:block;font:800 clamp(20px,2.4vw,34px)/1.1 "Barlow Condensed",sans-serif}
+.lvboard.big .lvst b{font-size:clamp(26px,3vw,44px)}
+@media(max-width:640px){.lvst{grid-template-columns:repeat(2,minmax(0,1fr))}.lvdarts span{min-width:52px;font-size:20px}}
+#lvKeys{margin-top:14px;display:grid;gap:8px}
+.kmod,.knum{display:grid;gap:6px}
+.kmod{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kmod button.on{background:var(--gold);color:#1a1405}
+.knum{grid-template-columns:repeat(7,minmax(0,1fr))}
+.knum button{min-height:56px;font:700 22px "Barlow Condensed",sans-serif;padding:0}
+.kact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(max-width:640px){.knum{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+<section id="live">
+  <h2>Live wedstrijd</h2>
+  <div id="lvSetup" class="card ctl">
+    <h3>Nieuwe wedstrijd volgen</h3>
+    <datalist id="lvList"></datalist>
+    <div class="set">
+      <label>Team / speler links<input id="lvA" list="lvList" placeholder="Teamnaam X"></label>
+      <label>Team / speler rechts<input id="lvB" list="lvList" placeholder="Teamnaam Y"></label>
+      <label>Aantal legs<select id="lvBest"><option value="1">1 leg</option><option value="3">Best of 3</option><option value="5" selected>Best of 5</option><option value="7">Best of 7</option><option value="9">Best of 9</option><option value="11">Best of 11</option></select></label>
+      <label>Startscore<select id="lvScore"><option>501</option><option>301</option><option>701</option></select></label>
+      <label>Wie gooit eerst<select id="lvFirst"><option value="0">Links</option><option value="1">Rechts</option></select></label>
+      <label class="chk"><input id="lvShowNew" type="checkbox" checked>Toon op het Scherm</label>
+    </div>
+    <button class="pri big" data-a="lv-start" style="margin-top:12px">Start wedstrijd</button>
+  </div>
+  <div id="lvActive" hidden>
+    <div id="lvBody"></div>
+    <div id="lvKeys" class="ctl">
+      <div class="kmod"><button data-a="lv-m" data-m="2">Double</button><button data-a="lv-m" data-m="3">Treble</button><button data-a="lv-d" data-v="0">Mis</button></div>
+      <div class="knum">
+        <button data-a="lv-d" data-v="1">1</button><button data-a="lv-d" data-v="2">2</button><button data-a="lv-d" data-v="3">3</button><button data-a="lv-d" data-v="4">4</button><button data-a="lv-d" data-v="5">5</button><button data-a="lv-d" data-v="6">6</button><button data-a="lv-d" data-v="7">7</button>
+        <button data-a="lv-d" data-v="8">8</button><button data-a="lv-d" data-v="9">9</button><button data-a="lv-d" data-v="10">10</button><button data-a="lv-d" data-v="11">11</button><button data-a="lv-d" data-v="12">12</button><button data-a="lv-d" data-v="13">13</button><button data-a="lv-d" data-v="14">14</button>
+        <button data-a="lv-d" data-v="15">15</button><button data-a="lv-d" data-v="16">16</button><button data-a="lv-d" data-v="17">17</button><button data-a="lv-d" data-v="18">18</button><button data-a="lv-d" data-v="19">19</button><button data-a="lv-d" data-v="20">20</button><button data-a="lv-d" data-v="25">25</button>
+      </div>
+      <div class="kact"><button class="go" data-a="lv-d" data-v="50">Bull (50)</button><button data-a="lv-end">Beurt klaar</button><button data-a="lv-undo">↶ Herstel</button></div>
+      <p class="note">Tik eerst Double of Treble en dan het getal; zonder keuze telt de pijl enkel. Na drie pijlen, een bust of uitgooien gaat de beurt vanzelf over. Uitgooien moet op een double of de bull.</p>
+    </div>
+    <div class="grid g2 ctl" style="margin-top:14px">
+      <div class="card"><h3>Legs</h3><ol id="lvLegs"></ol></div>
+      <div class="card"><h3>Instellingen</h3><label class="chk"><input id="lvShow" type="checkbox">Toon op het Scherm</label><div class="row" style="margin-top:10px"><button data-a="lv-stop" data-c>Wedstrijd afsluiten</button></div></div>
+    </div>
+  </div>
+</section>
+
 <section id="scherm">
   <h2 id="sTitle"></h2>
   <div id="sBody"></div>
@@ -352,6 +417,7 @@ const KEY='darttoernooi-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=i=>String.fromCharCode(65+i);
+const deent=s=>{let x=String(s??''),y;do{y=x;x=x.replace(/&(amp|lt|gt|quot|#39|#x27|apos);/gi,(m,c)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",'#x27':"'",apos:"'"})[c.toLowerCase()])}while(x!==y);return x};
 const np2=n=>{let s=1;while(s<n)s*=2;return s};
 const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -363,7 +429,7 @@ function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushState()}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)}
 const team=id=>S.teams.find(t=>t.id===id);
-const nm=id=>team(id)?.name??'?';
+const nm=id=>deent(team(id)?.name??'?');
 const started=()=>S.queue.length>0;
 const drawDone=()=>started()&&S.drawn>=S.queue.length;
 
@@ -396,7 +462,7 @@ const hm=m=>`${Math.floor(m/60)}u${String(m%60).padStart(2,'0')}`;
 /* ---------- teams ---------- */
 function setTeams(names,src){
   const seen=new Set(),out=[];let dup=0;
-  for(let n of names){n=String(n).replace(/\s+/g,' ').trim();if(!n)continue;const k=n.toLowerCase();if(seen.has(k)){dup++;continue}seen.add(k);out.push(n)}
+  for(let n of names){n=deent(n).replace(/\s+/g,' ').trim();if(!n)continue;const k=n.toLowerCase();if(seen.has(k)){dup++;continue}seen.add(k);out.push(n)}
   S.teams=out.map(n=>({id:'t'+S.nid++,name:n,seed:false}));
   save();render();toast(`${out.length} teams ingeladen${src?' uit '+src:''}${dup?` (${dup} dubbele weggelaten)`:''}`);
 }
@@ -563,8 +629,8 @@ function renderNav(){const h=(location.hash||'').slice(1)||'opzet';
 function renderOpzet(skipList){
   $('#tname').textContent=S.name;
   const lock=started();
-  $('#tcount').textContent=`(${S.teams.length})`;
-  if(!skipList)$('#tlist').innerHTML=S.teams.length?S.teams.map((t,i)=>`<div class="ti"><span class="n">${i+1}</span><input data-tid="${t.id}" value="${esc(t.name)}" aria-label="Teamnaam ${i+1}" ${lock?'disabled':''}><button class="star${t.seed?' on':''}" data-a="seed" data-id="${t.id}" aria-label="Reekshoofd" title="Reekshoofd" ${lock?'disabled':''}>★</button><button class="star" data-a="del" data-id="${t.id}" aria-label="Verwijder" ${lock?'disabled':''}>×</button></div>`).join(''):'<p class="dim">Nog geen teams. Laad de Excel in, plak namen, of probeer het voorbeeld.</p>';
+  $('#tcount').textContent=`(${S.teams.length} · ${S.teams.filter(t=>t.here).length} aangemeld)`;
+  if(!skipList)$('#tlist').innerHTML=S.teams.length?S.teams.map((t,i)=>`<div class="ti${t.here?' in':''}"><span class="n">${i+1}</span><input data-tid="${t.id}" value="${esc(deent(t.name))}" aria-label="Teamnaam ${i+1}" ${lock?'disabled':''}><button class="star${t.seed?' on':''}" data-a="seed" data-id="${t.id}" aria-label="Reekshoofd" title="Reekshoofd" ${lock?'disabled':''}>★</button><button class="star" data-a="del" data-id="${t.id}" aria-label="Verwijder" ${lock?'disabled':''}>×</button><button class="here${t.here?' on':''}" data-a="here" data-id="${t.id}" aria-pressed="${!!t.here}" title="Aangemeld">${t.here?'✓ binnen':'aanmelden'}</button></div>`).join(''):'<p class="dim">Nog geen teams. Laad de Excel in, plak namen, of probeer het voorbeeld.</p>';
   document.querySelectorAll('#opzet .row.ctl button, #paste, [data-a=addpaste], #file').forEach(e=>e.disabled=lock);
   $('#lockmsg').textContent=lock?'De loting is gestart: de teamlijst ligt vast. Wil je teams wijzigen, doe dan eerst “Loting overdoen”.':'';
   const p=plan();
@@ -682,12 +748,14 @@ function schSlides(){
   return sl;
 }
 function renderScherm(){
+  if(S.live&&S.live.show){$('#sTitle').textContent=S.name+' · live';$('#sBody').innerHTML=lvBoard(true);return}
   const single=G().go&&G().matches.length;
   $('#sTitle').textContent=S.name+(single?' · single':'');
   const sl=schSlides();
   if(!sl.length){
     const right=started()?`<div class="pools">${S.pools.map(p=>`<div class="pc"><h4>Poule ${p.n}</h4><ol>${p.t.map(id=>`<li class="${id===lastDrawn?'new':''}">${esc(nm(id))}</li>`).join('')}</ol></div>`).join('')}</div>`:'';
-    $('#sBody').innerHTML=(right||'<p class="dim">Hier komt het live overzicht voor op de beamer zodra de loting begint.</p>')+sQrBlock();return;
+    const n=S.teams.filter(t=>t.here).length,start=S.teams.length?`<div class="schbar"><h3>Deelnemers</h3><span class="cnt2"><b>${n}</b> / ${S.teams.length} aangemeld</span></div><div class="tgrid">${S.teams.map(t=>`<div class="tg${t.here?' in':''}">${esc(nm(t.id))}</div>`).join('')}</div>`:'';
+    $('#sBody').innerHTML=(right||start||'<p class="dim">Hier komt het live overzicht voor op de beamer zodra de loting begint.</p>')+sQrBlock();return;
   }
   schSlide%=sl.length;const s=sl[schSlide];
   $('#sBody').innerHTML=`<div class="schbar"><h3>${esc(s.t)}</h3><div class="dots">${sl.map((x,i)=>`<button class="dot${i===schSlide?' on':''}" data-a="sch-go" data-i="${i}" aria-label="${esc(x.t)}" title="${esc(x.t)}"></button>`).join('')}<button class="lk" data-a="sch-pause">${schPause?'▶ verder':'❚❚ pauze'}</button><select id="schSec" aria-label="Wisseltijd per scherm">${[8,10,15,20,30,45,60].map(v=>`<option value="${v}"${v===schSec?' selected':''}>${v} sec</option>`).join('')}</select></div></div><div class="schbarp"><i id="schProg"></i></div><div class="slide">${s.h}</div>`;
@@ -708,9 +776,9 @@ const G=()=>S.sg;
 const sgLocked=()=>G().queue.length>0;
 const sgDrawDone=()=>sgLocked()&&G().drawn>=G().queue.length;
 const pl=id=>G().players.find(p=>p.id===id);
-const pn=id=>pl(id)?.name??'?';
-const pnk=id=>{const p=pl(id);return p?esc(p.name)+(p.nick?` <span class="nick">“${esc(p.nick)}”</span>`:''):'<i class="dim">nog onbekend</i>'};
-const clean=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+const pn=id=>deent(pl(id)?.name??'?');
+const pnk=id=>{const p=pl(id);return p?esc(deent(p.name))+(p.nick?` <span class="nick">“${esc(deent(p.nick))}”</span>`:''):'<i class="dim">nog onbekend</i>'};
+const clean=(v,n)=>deent(v).replace(/\s+/g,' ').trim().slice(0,n);
 const dblDone=()=>{const f=S.matches.find(m=>m.st==='K'&&m.r===m.R-1);return!!(f&&f.done)};
 const dbBase=()=>(G().db||DB_URL||'').trim().replace(/\/+$/,'');
 function formUrl(){if(G().form)return G().form.trim();if(/^https?:$/.test(location.protocol)&&!/claude/.test(location.host))return new URL('inschrijven.html',location.href).href;return ''}
@@ -910,20 +978,21 @@ let fb=null,fbUser=null,liveRef=null,synced=null,fbOnline=false,lastBackup='';
 const canEdit=()=>!fb||!!fbUser;
 function normState(d){d.set={...fresh().set,...(d.set||{})};d.sg={...freshSg(),...(d.sg||{})};
   d.teams=d.teams||[];d.pools=(d.pools||[]).map(p=>({...p,t:p.t||[]}));d.queue=d.queue||[];d.matches=d.matches||[];
-  d.sg.players=d.sg.players||[];d.sg.hidden=d.sg.hidden||[];d.sg.queue=d.sg.queue||[];d.sg.slots=d.sg.slots||[];d.sg.matches=d.sg.matches||[];return d}
+  d.teams.forEach(t=>t.name=deent(t.name));d.sg.players=(d.sg.players||[]).map(p=>({...p,name:deent(p.name),nick:deent(p.nick)}));d.sg.hidden=d.sg.hidden||[];d.sg.queue=d.sg.queue||[];d.sg.slots=d.sg.slots||[];d.sg.matches=d.sg.matches||[];return d}
 function packState(){
-  const core=JSON.stringify({...S,matches:undefined,sg:{...S.sg,matches:undefined}}),m={},s={};
+  const core=JSON.stringify({...S,matches:undefined,live:undefined,sg:{...S.sg,matches:undefined}}),m={},s={},l=JSON.stringify(S.live||null);
   S.matches.forEach(x=>m[x.id]=JSON.stringify(x));S.sg.matches.forEach(x=>s[x.id]=JSON.stringify(x));
-  return{core,m,s};
+  return{core,m,s,l};
 }
 function unpack(v){const d=JSON.parse(v.core);const srt=(a,b)=>a.ord-b.ord;
-  d.matches=Object.values(v.m||{}).map(x=>JSON.parse(x)).sort(srt);d.sg=d.sg||{};d.sg.matches=Object.values(v.s||{}).map(x=>JSON.parse(x)).sort(srt);return normState(d)}
+  d.live=v.l?JSON.parse(v.l):null;d.matches=Object.values(v.m||{}).map(x=>JSON.parse(x)).sort(srt);d.sg=d.sg||{};d.sg.matches=Object.values(v.s||{}).map(x=>JSON.parse(x)).sort(srt);return normState(d)}
 function pushState(full){
   if(!fb||!fbUser||!liveRef||!S)return;
   const p=packState();
-  if(full||!synced){liveRef.set({core:p.core,m:p.m,s:p.s});synced=p;return}
+  if(full||!synced){liveRef.set({core:p.core,m:p.m,s:p.s,l:p.l});synced=p;return}
   const u={};
   if(p.core!==synced.core)u.core=p.core;
+  if(p.l!==(synced.l||'null'))u.l=p.l;
   for(const k of['m','s']){for(const id in p[k])if(p[k][id]!==synced[k][id])u[k+'/'+id]=p[k][id];for(const id in synced[k])if(!(id in p[k]))u[k+'/'+id]=null}
   synced=p;if(Object.keys(u).length)liveRef.update(u).catch(e=>toast('Opslaan online mislukt: '+(e.code||e.message)));
 }
@@ -987,16 +1056,101 @@ function initFirebase(){
   fb.auth().onAuthStateChanged(u=>{fbUser=u;renderLogin();render();if(u){if(remoteEmpty&&(S.teams.length||S.sg.players.length))pushState(true);setTimeout(backupNow,3000)}});
   liveRef.on('value',snap=>{const v=snap.val();
     if(!v||!v.core){remoteEmpty=true;synced=null;if(fbUser&&(S.teams.length||S.sg.players.length))pushState(true);return}
-    remoteEmpty=false;synced={core:v.core,m:{...(v.m||{})},s:{...(v.s||{})}};
+    remoteEmpty=false;synced={core:v.core,m:{...(v.m||{})},s:{...(v.s||{})},l:v.l||'null'};
     let d;try{d=unpack(v)}catch(e){return}
     const p=packState(),same=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>a[k]===b[k])};
-    if(p.core===v.core&&same(p.m,v.m||{})&&same(p.s,v.s||{}))return;
+    if(p.core===v.core&&p.l===(v.l||'null')&&same(p.m,v.m||{})&&same(p.s,v.s||{}))return;
     applyRemote(d);
   });
   renderLogin();
 }
 
-function render(skipList){renderNav();renderOpzet(skipList);renderLoting();renderSchema();renderPoules();renderKO();renderSingle();renderScherm()}
+/* ================= LIVE WEDSTRIJD ================= */
+const DBL=[20,16,18,12,10,8,14,6,4,2,19,17,15,13,11,9,7,5,3,1].map(v=>({v,m:2})).concat([{v:25,m:2}]);
+const ALLD=[...Array(20)].map((_,i)=>({v:20-i,m:3})).concat([{v:25,m:2},{v:25,m:1}],[...Array(20)].map((_,i)=>({v:20-i,m:1})),[...Array(20)].map((_,i)=>({v:20-i,m:2})));
+const dv=d=>d.v*d.m;
+const dLbl=d=>d.v===0?'Mis':d.v===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===2?'D':'')+d.v;
+const coMemo={};
+function checkout(n,k){const key=n+'/'+k;if(key in coMemo)return coMemo[key];let r=null;
+  if(n>=2&&n<=170){
+    r=DBL.find(d=>dv(d)===n)?[DBL.find(d=>dv(d)===n)]:null;
+    if(!r&&k>=2)o2:for(const d of DBL)for(const a of ALLD)if(dv(a)+dv(d)===n){r=[a,d];break o2}
+    if(!r&&k>=3)o3:for(const d of DBL)for(const a of ALLD)for(const b of ALLD)if(dv(a)+dv(b)+dv(d)===n&&dv(a)>=dv(b)){r=[a,b,d];break o3}
+  }
+  return coMemo[key]=r;
+}
+function lvReplay(L){
+  const need=Math.ceil(L.best/2);
+  const st={legs:[0,0],rem:[L.start,L.start],ts:[L.start,L.start],turn:L.first,ls:L.first,cur:[],pts:[0,0],darts:[0,0],ld:[0,0],last:[null,null],legLog:[],done:false,winner:null,ton:[0,0],hi:[0,0]};
+  const endTurn=(bust)=>{const p=st.turn,sc=bust?0:st.ts[p]-st.rem[p];st.last[p]={darts:st.cur,score:sc,bust};if(sc>=100)st.ton[p]++;if(sc>st.hi[p])st.hi[p]=sc;st.ts[p]=st.rem[p];st.cur=[];st.turn=1-p};
+  for(const ev of L.ev){
+    if(st.done)break;
+    const p=st.turn;
+    if(ev==='end'){endTurn(false);continue}
+    const v=dv(ev);st.cur.push(ev);st.darts[p]++;st.ld[p]++;
+    const r=st.rem[p]-v;
+    if(r<0||r===1||(r===0&&ev.m!==2)){st.pts[p]-=st.ts[p]-st.rem[p];st.rem[p]=st.ts[p];endTurn(true);continue}
+    st.rem[p]=r;st.pts[p]+=v;
+    if(r===0){
+      const sc=st.ts[p];st.last[p]={darts:st.cur,score:sc,out:true};if(sc>st.hi[p])st.hi[p]=sc;if(sc>=100)st.ton[p]++;
+      st.legs[p]++;st.legLog.push({w:p,darts:st.ld[p],out:sc});
+      if(st.legs[p]>=need){st.done=true;st.winner=p;st.cur=[];break}
+      st.ls=1-st.ls;st.rem=[L.start,L.start];st.ts=[L.start,L.start];st.ld=[0,0];st.turn=st.ls;st.cur=[];st.last=[null,null];
+    }else if(st.cur.length===3)endTurn(false);
+  }
+  return st;
+}
+let lvMult=1;
+const avg=(st,p)=>st.darts[p]?(st.pts[p]/st.darts[p]*3).toFixed(1):'–';
+function lvBoard(big){
+  const L=S.live;if(!L)return '';const st=lvReplay(L),nmL=[L.a,L.b];
+  const side=p=>{const act=!st.done&&st.turn===p,lt=st.last[p];
+    const cur=act?st.cur:[],co=act&&!st.done?checkout(st.rem[p],3-cur.length):null;
+    return `<div class="lvp${act?' act':''}${st.winner===p?' win':''}"><div class="lvn">${esc(nmL[p])}${L.first===p?'':''}</div>
+      <div class="lvlegs"><span class="lbl">legs</span><b>${st.legs[p]}</b></div>
+      <div class="lvrem">${st.done?(st.winner===p?'WINNAAR':''):st.rem[p]}</div>
+      <div class="lvdarts">${[0,1,2].map(i=>`<span>${cur[i]?esc(dLbl(cur[i])):''}</span>`).join('')}</div>
+      <div class="lvco">${co?'Uitgooien: '+co.map(dLbl).join(' · '):'&nbsp;'}</div>
+      <div class="lvst"><div><span class="lbl">gemiddelde</span><b>${avg(st,p)}</b></div><div><span class="lbl">laatste beurt</span><b>${lt?(lt.bust?'bust':lt.score):'–'}</b></div><div><span class="lbl">pijlen deze leg</span><b>${st.ld[p]}</b></div><div><span class="lbl">100+</span><b>${st.ton[p]}</b></div></div></div>`};
+  return `<div class="lvhead"><span>Best of ${L.best} legs · ${L.start}</span><span>Leg ${Math.min(st.legs[0]+st.legs[1]+1,L.best)}</span></div><div class="lvboard${big?' big':''}">${side(0)}${side(1)}</div>${st.done?`<div class="champ"><span class="lbl">Wedstrijd gewonnen</span><b>${esc(nmL[st.winner])} · ${st.legs[st.winner]}–${st.legs[1-st.winner]}</b></div>`:''}`;
+}
+function renderLive(){
+  const box=$('#lvBody');if(!box)return;const L=S.live;
+  const opts=[...S.teams.map(t=>nm(t.id)),...S.sg.players.map(p=>p.name)];
+  $('#lvList').innerHTML=[...new Set(opts)].map(n=>`<option value="${esc(n)}"></option>`).join('');
+  $('#lvSetup').hidden=!!L;$('#lvActive').hidden=!L;
+  if(!L)return;
+  const st=lvReplay(L);
+  box.innerHTML=lvBoard(false);
+  $('#lvKeys').hidden=st.done;
+  document.querySelectorAll('#lvKeys [data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===lvMult));
+  $('#lvShow').checked=!!L.show;
+  $('#lvLegs').innerHTML=st.legLog.length?st.legLog.map((g,i)=>`<li>Leg ${i+1}: <b>${esc([L.a,L.b][g.w])}</b> in ${g.darts} pijlen, uit met ${g.out}</li>`).join(''):'<li class="dim">Nog geen legs gespeeld.</li>';
+}
+function lvStart(){
+  const a=deent($('#lvA').value).trim(),b=deent($('#lvB').value).trim();
+  if(!a||!b){toast('Vul beide namen in');return}
+  S.live={a,b,best:+$('#lvBest').value||5,start:+$('#lvScore').value||501,first:+$('#lvFirst').value||0,show:$('#lvShowNew').checked,ev:[]};
+  lvMult=1;save();render();
+}
+function lvDart(v){
+  const L=S.live;if(!L||lvReplay(L).done)return;
+  let m=v===0?1:lvMult;if(v===25&&m===3)m=1;if(v===50){v=25;m=2}
+  L.ev.push({v,m});lvMult=1;save();render();
+}
+function liveAct(a,el){
+  const L=S.live;
+  switch(a){
+    case 'lv-start':lvStart();break;
+    case 'lv-m':lvMult=+el.dataset.m===lvMult?1:+el.dataset.m;renderLive();break;
+    case 'lv-d':lvDart(+el.dataset.v);break;
+    case 'lv-end':if(L&&lvReplay(L).cur.length){L.ev.push('end');save();render()}break;
+    case 'lv-undo':if(L&&L.ev.length){L.ev.pop();save();render()}break;
+    case 'lv-stop':S.live=null;save();render();break;
+  }
+}
+
+function render(skipList){renderNav();renderOpzet(skipList);renderLoting();renderSchema();renderPoules();renderKO();renderSingle();renderLive();renderScherm()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
@@ -1035,7 +1189,8 @@ document.addEventListener('click',async e=>{
     case 'showrestore':$('#restore').hidden=!$('#restore').hidden;break;
     case 'restore':{try{const d=JSON.parse($('#rtxt').value);if(!d||!Array.isArray(d.teams))throw 0;S=d;save();render();$('#restore').hidden=true;toast('Backup teruggezet')}catch(err){toast('Dat is geen geldige backup')}break}
     case 'reset':{const o=G();S=fresh();S.sg.db=o.db;S.sg.form=o.form;S.sg.boards=o.boards;S.sg.hidden=[...o.hidden,...o.players.map(p=>p.key).filter(Boolean)];lastDrawn=null;save();render();location.hash='#opzet';break}
-    default:if(el.dataset.a.startsWith('s-'))singleAct(el.dataset.a,el,id);
+    case 'here':{const t=team(id);if(t){t.here=!t.here;save();render()}break}
+    default:if(el.dataset.a.startsWith('s-'))singleAct(el.dataset.a,el,id);else if(el.dataset.a.startsWith('lv-'))liveAct(el.dataset.a,el);
   }
 });
 document.addEventListener('change',e=>{
@@ -1044,8 +1199,10 @@ document.addEventListener('change',e=>{
   if(t.id==='schSec'){schSec=+t.value||30;try{localStorage.setItem('dt-rot2',schSec)}catch(e){}schStart=Date.now();renderScherm();return}
   if(!canEdit()){toast('Log in om te bedienen');render();return}
   if(/^sg/.test(t.id)){sgChange(t);return}
+  if(t.id==='lvShow'){if(S.live){S.live.show=t.checked;save();render()}return}
+  if(/^lv/.test(t.id))return;
   if(t.id==='file'&&t.files[0]){readFile(t.files[0]);t.value='';return}
-  if(t.dataset.tid){const tm=team(t.dataset.tid);if(tm){tm.name=t.value.trim()||tm.name;save();render(true)}return}
+  if(t.dataset.tid){const tm=team(t.dataset.tid);if(tm){tm.name=deent(t.value).trim()||tm.name;save();render(true)}return}
   const map={sBoards:['boards',v=>Math.max(1,Math.min(24,+v||1))],sMin:['min',v=>Math.max(3,+v||12)],sPools:['pools',v=>+v],sKo:['ko',v=>+v],sLP:['legsPool',v=>+v],sLK:['legsKO',v=>+v],sLF:['legsFinal',v=>+v],sLV:['legsPlate',v=>+v],sLVF:['legsPlateFinal',v=>+v],sPlate:['plate',(v,el)=>el.checked],sAuto:['auto',(v,el)=>el.checked]};
   if(t.id==='sName'){S.name=t.value.trim()||'Darttoernooi';save();render();return}
   if(map[t.id]){const[k,f]=map[t.id];S.set[k]=f(t.value,t);
